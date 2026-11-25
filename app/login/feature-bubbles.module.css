@@ -21,30 +21,53 @@
     position: absolute;
     width: clamp(210px, 18vw, 290px);
     padding: 22px 24px;
-    border: 1px solid rgb(255 255 255 / 90%);
+    border: 1px solid rgb(255 255 255 / 98%);
     border-radius: 25px 25px 25px 7px;
-    background: linear-gradient(135deg, rgb(255 255 255 / 80%), rgb(255 255 255 / 32%));
-    box-shadow: 0 12px 35px -20px rgb(37 76 103 / 30%), inset 0 1px 0 #fff;
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    animation: drift 18s linear infinite;
+    background:
+      radial-gradient(ellipse at 8% 0%, rgb(255 255 255 / 95%), transparent 65%),
+      linear-gradient(135deg, rgb(255 255 255 / 88%), rgb(231 242 253 / 72%));
+    box-shadow:
+      0 16px 36px -18px rgb(37 76 103 / 30%),
+      0 2px 6px rgb(66 95 125 / 5%),
+      inset 0 2px 1px #fff,
+      inset 0 -1px 1px rgb(164 194 220 / 40%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    backdrop-filter: blur(22px) saturate(150%);
+    animation: drift 36s linear infinite;
   }
 
-  .bubble:nth-child(-n + 3) {
+  .bubble:nth-child(6n + 1),
+  .bubble:nth-child(6n + 2),
+  .bubble:nth-child(6n + 3) {
     right: calc(50% + 270px);
   }
 
-  .bubble:nth-child(n + 4) {
+  .bubble:nth-child(6n + 4),
+  .bubble:nth-child(6n + 5),
+  .bubble:nth-child(6n + 6) {
     left: calc(50% + 270px);
     border-radius: 25px 25px 7px 25px;
   }
 
-  .bubble:nth-child(1) { top: 19%; animation-delay: -3s; }
-  .bubble:nth-child(2) { top: 45%; animation-delay: -11s; margin-right: 22px; }
-  .bubble:nth-child(3) { top: 72%; animation-delay: -7s; }
-  .bubble:nth-child(4) { top: 25%; animation-delay: -9s; }
-  .bubble:nth-child(5) { top: 51%; animation-delay: -1s; margin-left: 22px; }
-  .bubble:nth-child(6) { top: 77%; animation-delay: -14s; }
+  /* Six positions, two alternating messages each. Paired bubbles never overlap. */
+  .bubble:nth-child(6n + 1) { top: 19%; }
+  .bubble:nth-child(6n + 2) { top: 45%; margin-right: 22px; }
+  .bubble:nth-child(6n + 3) { top: 72%; }
+  .bubble:nth-child(6n + 4) { top: 25%; }
+  .bubble:nth-child(6n + 5) { top: 51%; margin-left: 22px; }
+  .bubble:nth-child(6n + 6) { top: 77%; }
+  .bubble:nth-child(1) { animation-delay: -3s; }
+  .bubble:nth-child(2) { animation-delay: -11s; }
+  .bubble:nth-child(3) { animation-delay: -7s; }
+  .bubble:nth-child(4) { animation-delay: -9s; }
+  .bubble:nth-child(5) { animation-delay: -1s; }
+  .bubble:nth-child(6) { animation-delay: -14s; }
+  .bubble:nth-child(7) { animation-delay: -21s; }
+  .bubble:nth-child(8) { animation-delay: -29s; }
+  .bubble:nth-child(9) { animation-delay: -25s; }
+  .bubble:nth-child(10) { animation-delay: -27s; }
+  .bubble:nth-child(11) { animation-delay: -19s; }
+  .bubble:nth-child(12) { animation-delay: -32s; }
 
   .label {
     display: block;
@@ -57,7 +80,7 @@
 
   .message {
     margin: 0;
-    color: #34465d;
+    color: #293d55;
     font-size: clamp(16px, 1.25vw, 19px);
     font-weight: 500;
     line-height: 1.5;
@@ -89,12 +112,13 @@
 
 @keyframes drift {
   0% { opacity: 0; transform: translateY(35px); }
-  18% { opacity: 1; }
-  70% { opacity: 1; }
-  90%, 100% { opacity: 0; transform: translateY(-35px); }
+  8% { opacity: 1; }
+  36% { opacity: 1; }
+  46%, 100% { opacity: 0; transform: translateY(-35px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .bubble { animation: none; }
+  .bubble:nth-child(n + 7) { display: none; }
   .motionControl { display: none; }
 }
