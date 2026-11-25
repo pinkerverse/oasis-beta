@@ -6,6 +6,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
+import FeatureBubbles from "./FeatureBubbles";
 
 type AuthMode = "signin" | "signup" | "forgot" | "reset" | "request";
 
@@ -212,8 +213,9 @@ function LoginForm() {
     mode === "signin" || mode === "signup" || mode === "reset";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-cyan-50 via-slate-50 to-indigo-100 px-5 py-10">
-      <div className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl">
+    <main className="relative isolate flex min-h-screen items-center justify-center bg-gradient-to-br from-cyan-50 via-slate-50 to-indigo-100 px-5 py-10">
+      {mode === "signin" && <FeatureBubbles />}
+      <div className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl">
         <div className="bg-gradient-to-r from-cyan-50 via-white to-indigo-50 px-7 pb-6 pt-7">
           <div className="relative mx-auto h-20 w-32">
             <Image
