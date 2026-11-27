@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
 import TeacherNoteModal from "@/app/components/TeacherNoteModal";
@@ -473,11 +473,13 @@ function FocusModal({
   context,
   onAddObservation,
   onAddTeacherNote,
+  onAddGroupTeacherNote,
   onClose,
 }: {
   context: ClassActionContext;
   onAddObservation: (learnerIds: string[]) => void;
   onAddTeacherNote: (item: FocusItem) => void;
+  onAddGroupTeacherNote: (learnerIds: string[]) => void;
   onClose: () => void;
 }) {
   const [focusOptionById, setFocusOptionById] = useState<
@@ -738,19 +740,21 @@ function FocusModal({
                 </p>
               </details>
 
-              <button
+              {evidenceChoiceId === "whole-class" ? <div className="mt-2 rounded-2xl border border-slate-200 bg-white p-4">
+                <p className="text-sm font-semibold text-slate-800">What would you like to record?</p>
+                <p className="mt-1 text-xs text-slate-500">Select the children involved in a group observation, or choose one learner for a private teacher note.</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => onAddObservation(dailyFocus.relatedLearners.map((learner) => learner.learnerId))} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Journal / group observation</button>
+                  <button type="button" onClick={() => onAddGroupTeacherNote([])} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Quick teacher note</button>
+                  <button type="button" onClick={() => setEvidenceChoiceId(null)} className="px-3 py-2 text-sm font-semibold text-slate-500">Cancel</button>
+                </div>
+              </div> : <button
                 type="button"
-                onClick={() =>
-                  onAddObservation(
-                    dailyFocus.relatedLearners.map(
-                      (learner) => learner.learnerId
-                    )
-                  )
-                }
+                onClick={() => setEvidenceChoiceId("whole-class")}
                 className="mt-2 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 sm:w-auto"
               >
-                Add group observation
-              </button>
+                Record evidence
+              </button>}
             </div>
           </section>
         )}
@@ -987,6 +991,14 @@ export default function ClassActionModals({
   const [activePanel, setActivePanel] = useState<ClassActionPanel | null>(panel);
   const [activeLearnerIds, setActiveLearnerIds] = useState(selectedLearnerIds);
   const [focusPrompt, setFocusPrompt] = useState<FocusItem | null>(null);
+  const closeActivePanel = useCallback(() => {
+    if (panel === "focus" && activePanel !== "focus") {
+      setActivePanel("focus");
+      setFocusPrompt(null);
+    } else {
+      onClose();
+    }
+  }, [activePanel, onClose, panel]);
 
   useEffect(() => {
     if (!panel || context) return;
@@ -1015,12 +1027,12 @@ export default function ClassActionModals({
     if (!panel) return;
 
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") closeActivePanel();
     };
 
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [onClose, panel]);
+  }, [closeActivePanel, panel]);
 
   if (!panel || !activePanel) return null;
 
@@ -1055,21 +1067,24 @@ export default function ClassActionModals({
     );
   }
 
-  if (activePanel === "observation") {
-    return createPortal(
+  return createPortal(
+    <>
+      {panel === "focus" && <div hidden={activePanel !== "focus"}>
+        <FocusModal context={context} onClose={onClose}
+          onAddObservation={(learnerIds) => { setActiveLearnerIds(learnerIds); setActivePanel("observation"); }}
+          onAddTeacherNote={(item) => { setFocusPrompt(item); setActiveLearnerIds([item.learnerId]); setActivePanel("teacher-note"); }}
+          onAddGroupTeacherNote={(learnerIds) => { setFocusPrompt(null); setActiveLearnerIds(learnerIds); setActivePanel("teacher-note"); }}
+        />
+      </div>}
+      {activePanel === "observation" &&
       <ObservationModal
         key={`observation:${activeLearnerIds.join(",")}`}
         context={context}
         initialLearnerIds={activeLearnerIds}
-        onClose={onClose}
+        onClose={closeActivePanel}
         onSaved={onObservationSaved}
-      />,
-      document.body
-    );
-  }
-
-  if (activePanel === "teacher-note") {
-    return createPortal(
+      />}
+      {activePanel === "teacher-note" &&
       <TeacherNoteModal
         key={`teacher-note:${activeLearnerIds.join(",")}:${focusPrompt?.guidanceId ?? ""}`}
         learners={context.learners}
@@ -1088,26 +1103,9 @@ export default function ClassActionModals({
         onSaved={() => {
           cachedContext = null;
         }}
-        onClose={onClose}
-      />,
-      document.body
-    );
-  }
-
-  return createPortal(
-    <FocusModal
-      context={context}
-      onClose={onClose}
-      onAddObservation={(learnerIds) => {
-        setActiveLearnerIds(learnerIds);
-        setActivePanel("observation");
-      }}
-      onAddTeacherNote={(item) => {
-        setFocusPrompt(item);
-        setActiveLearnerIds([item.learnerId]);
-        setActivePanel("teacher-note");
-      }}
-    />,
+        onClose={closeActivePanel}
+      />}
+    </>,
     document.body
   );
 }

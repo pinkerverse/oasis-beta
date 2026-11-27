@@ -20,6 +20,7 @@ type HeaderPage =
   | "class-attainment"
   | "school-overview"
   | "planning"
+  | "leuven"
   | null;
 
 type OasisHeaderProps = {
@@ -524,7 +525,7 @@ export default function OasisHeader({
             <div ref={toolsRef} className="relative">
               <button ref={toolsButtonRef} type="button" aria-label="Tools" aria-expanded={showToolsMenu} aria-controls={toolsMenuId}
                 onClick={() => { setShowToolsMenu((current) => !current); setShowProfileMenu(false); }}
-                className={actionButtonClasses(showToolsMenu || ptcNotesActive || reportHelperActive || documentUploadActive || reportFormatsActive || settingsActive)}>
+                className={actionButtonClasses(showToolsMenu || activePage === "leuven" || ptcNotesActive || reportHelperActive || documentUploadActive || reportFormatsActive || settingsActive)}>
                 <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
                 <HeaderTooltip label="Tools" />
               </button>
@@ -542,6 +543,7 @@ export default function OasisHeader({
                   <Link href="/classroom-insights" aria-current={classroomInsightsActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="insight" label="Classroom Intelligence" /></Link>
                   <Link href="/class-attainment" aria-current={classAttainmentActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="report" label="Class Attainment" /></Link>
                 </div>
+                <div className="mt-2 border-t border-slate-100 pt-2"><Link href="/leuven" aria-current={activePage === "leuven" ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="insight" label="Leuven scales" description="Optional wellbeing & involvement observations" /></Link></div>
                 <div className="mt-2 border-t border-slate-100 pt-2"><button type="button" aria-label="Settings" onClick={openSettings} className={toolItemClasses}><ToolMenuContent icon="settings" label="Settings" /></button></div>
                 {!isStandalone && <div className="mt-2 border-t border-slate-100 pt-2"><button type="button" aria-label="Install OASIS" onClick={openInstall} className={toolItemClasses}><ToolMenuContent icon="install" label="Install OASIS" description="Add OASIS to this device" /></button></div>}
               </nav>}

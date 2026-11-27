@@ -10,7 +10,8 @@ type WorkspacePage =
   | "learner-intelligence"
   | "classroom-insights"
   | "class-attainment"
-  | "planning";
+  | "planning"
+  | "leuven";
 
 const workspacePages: Record<string, WorkspacePage> = {
   "/": "class",
@@ -18,6 +19,7 @@ const workspacePages: Record<string, WorkspacePage> = {
   "/classroom-insights": "classroom-insights",
   "/class-attainment": "class-attainment",
   "/planning": "planning",
+  "/leuven": "leuven",
 };
 
 type HeaderContextEvent = CustomEvent<{ learnerIds?: string[] }>;

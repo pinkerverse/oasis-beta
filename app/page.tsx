@@ -723,6 +723,7 @@ function handleRemoveManualLearningArea(strand: string) {
     lookFor: string;
   } | null>(null);
   const [focusEvidenceChoice, setFocusEvidenceChoice] = useState<{
+    learnerIds?: string[];
     learnerId: string;
     learnerName: string;
     area: string;
@@ -732,6 +733,7 @@ function handleRemoveManualLearningArea(strand: string) {
     lookFor: string;
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const returnToFocusRef = useRef(false);
 const [newLearnerFirstName, setNewLearnerFirstName] = useState("");
 const [newLearnerLastName, setNewLearnerLastName] = useState("");
 const [newLearnerExternalId, setNewLearnerExternalId] = useState("");
@@ -2218,6 +2220,12 @@ function closeEmbeddedHeaderOverlay() {
 }
 
 function closeObservationComposer() {
+  if (returnToFocusRef.current) {
+    returnToFocusRef.current = false;
+    setShowObservationModal(false);
+    setShowTodaysFocus(true);
+    return;
+  }
   if (!closeEmbeddedHeaderOverlay()) {
     setShowObservationModal(false);
   }
@@ -14030,15 +14038,11 @@ onClick={() => {
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedChildren(
-                    sharedFocus.relatedLearners.map((learner) => learner.id)
-                  );
-                  setShowTodaysFocus(false);
-                  openObservationComposer();
+                  setFocusEvidenceChoice({ learnerIds: sharedFocus.relatedLearners.map((learner) => learner.id), learnerId: "", learnerName: "Whole class", area: "", frameworkStatementId: null, frameworkStatement: sharedFocusMoment.learningAim, developmentalLevel: null, lookFor: sharedFocusMoment.notice });
                 }}
                 className="mt-2 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 sm:w-auto"
               >
-                Add group observation
+                Record evidence
               </button>
             )}
           </div>
@@ -14313,6 +14317,13 @@ onClick={() => {
       await refreshClassTeacherEvidence();
     }}
     onClose={() => {
+      if (returnToFocusRef.current) {
+        returnToFocusRef.current = false;
+        setShowTeacherNote(false);
+        setTeacherNoteFocusPrompt(null);
+        setShowTodaysFocus(true);
+        return;
+      }
       if (!closeEmbeddedHeaderOverlay()) {
         setShowTeacherNote(false);
         setTeacherNoteFocusPrompt(null);
@@ -14334,17 +14345,19 @@ onClick={() => {
       </div>
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <button type="button" onClick={() => {
-          setSelectedChildren([focusEvidenceChoice.learnerId]);
+          setSelectedChildren(focusEvidenceChoice.learnerIds ?? [focusEvidenceChoice.learnerId]);
+          returnToFocusRef.current = true;
           setFocusEvidenceChoice(null);
           setShowTodaysFocus(false);
           openObservationComposer();
         }} className="rounded-2xl border-2 border-slate-200 p-5 text-left transition hover:border-cyan-400 hover:bg-cyan-50">
-          <span className="block font-bold text-slate-900">Journal observation</span>
+          <span className="block font-bold text-slate-900">{focusEvidenceChoice.learnerIds ? "Journal / group observation" : "Journal observation"}</span>
           <span className="mt-2 block text-xs leading-5 text-slate-600">Create the fuller observation that can be reviewed and shared through the learning journal.</span>
         </button>
         <button type="button" onClick={() => {
-          setSelectedChildren([focusEvidenceChoice.learnerId]);
-          setTeacherNoteFocusPrompt({
+          setSelectedChildren(focusEvidenceChoice.learnerIds ? [] : [focusEvidenceChoice.learnerId]);
+          returnToFocusRef.current = true;
+          setTeacherNoteFocusPrompt(focusEvidenceChoice.learnerIds ? null : {
             area: focusEvidenceChoice.area,
             frameworkStatementId: focusEvidenceChoice.frameworkStatementId,
             frameworkStatement: focusEvidenceChoice.frameworkStatement,
