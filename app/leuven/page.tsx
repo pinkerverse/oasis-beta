@@ -127,6 +127,7 @@ export default function LeuvenPage() {
   useClassAccessRedirect();
   const [learners, setLearners] = useState<Learner[]>([]);
   const [selected, setSelected] = useState("");
+  const [showScaleInfo, setShowScaleInfo] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -148,11 +149,33 @@ export default function LeuvenPage() {
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg">
         <div className="flex items-start gap-4 border-b border-slate-100 bg-gradient-to-r from-cyan-50 via-white to-indigo-50 px-6 py-8 sm:px-8">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-900"><Image src="/classroom-insights-eye.png" alt="" width={28} height={28} className="invert" /></div>
-          <div><p className="text-sm font-semibold text-cyan-700">Wellbeing & involvement · Optional tool</p><h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Leuven scales</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">Notice how children experience their day. Record wellbeing and involvement in context, and reflect on what helps them feel at ease and engage deeply.</p></div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-cyan-700">Wellbeing & involvement · Optional tool</p>
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+              <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Leuven scales</h1>
+              <button type="button" aria-expanded={showScaleInfo} aria-controls="leuven-scale-info" onClick={() => setShowScaleInfo((open) => !open)} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white/80 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-4 w-4"><circle cx="12" cy="12" r="9" /><path strokeLinecap="round" d="M12 11v6M12 7h.01" /></svg>
+                About the scales
+              </button>
+            </div>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">Notice how children experience their day. Record wellbeing and involvement in context, and reflect on what helps them feel at ease and engage deeply.</p>
+            <div id="leuven-scale-info" hidden={!showScaleInfo} className="mt-4 max-w-3xl rounded-2xl border border-slate-200 bg-white/80 p-4 text-sm text-slate-600">
+              <p className="leading-6">Both use a 1–5 scale. Wellbeing focuses on the child’s emotional experience; involvement focuses on the depth of engagement. These are teacher observations of a particular moment. Interpret signals in the child’s own context, including their ways of communicating and engaging.</p>
+              <p className="mt-3 leading-6">The short prompts here summarise the approach. Refer to CEGO’s guidance for observation and scoring: <a className="font-semibold text-cyan-800 underline" href="https://expertisecentrum.cego.be/leuven-scale-for-well-being/?lang=en" target="_blank" rel="noreferrer">wellbeing</a> and <a className="font-semibold text-cyan-800 underline" href="https://expertisecentrum.cego.be/leuven-scale-for-involvement/?lang=en" target="_blank" rel="noreferrer">involvement</a>.</p>
+            </div>
+          </div>
         </div>
         <div className="p-6 sm:p-8">
-          <details className="mb-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600"><summary className="cursor-pointer font-semibold text-slate-800">About the two scales</summary><p className="mt-3 leading-6">Both use a 1–5 scale. Wellbeing focuses on the child’s emotional experience; involvement focuses on the depth of engagement. These are teacher observations of a particular moment. Interpret signals in the child’s own context, including their ways of communicating and engaging.</p><p className="mt-3 leading-6">The short prompts here summarise the approach. Refer to CEGO’s guidance for observation and scoring: <a className="font-semibold text-cyan-800 underline" href="https://expertisecentrum.cego.be/leuven-scale-for-well-being/?lang=en" target="_blank" rel="noreferrer">wellbeing</a> and <a className="font-semibold text-cyan-800 underline" href="https://expertisecentrum.cego.be/leuven-scale-for-involvement/?lang=en" target="_blank" rel="noreferrer">involvement</a>.</p></details>
-          {loading ? <p role="status" className="text-sm text-slate-500">Loading your class…</p> : error ? <div role="alert" className="text-sm text-red-800">{error}<button className={`${secondary} mt-3 block`} onClick={() => setRetry((n) => n + 1)}>Try again</button></div> : learners.length ? <label className="block max-w-md text-sm font-semibold text-slate-700">Choose a learner<select value={selected} onChange={(e) => setSelected(e.target.value)} className={field}><option value="">Select a learner to begin</option>{learners.map((item) => <option key={item.id} value={item.id}>{getLearnerInitials(item)}</option>)}</select></label> : <p className="text-sm text-slate-500">Add learners in Your Class to begin.</p>}
+          {loading ? <p role="status" className="text-sm text-slate-500">Loading your class…</p> : error ? <div role="alert" className="text-sm text-red-800">{error}<button className={`${secondary} mt-3 block`} onClick={() => setRetry((n) => n + 1)}>Try again</button></div> : learners.length ? <fieldset>
+            <legend className="text-lg font-semibold text-slate-900">Choose a learner</legend>
+            <p className="mt-1 text-sm text-slate-500">{learners.length} active learners</p>
+            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-5">
+              {learners.map((item) => <button key={item.id} type="button" aria-pressed={selected === item.id} aria-label={`Observe ${getLearnerInitials(item)}`} onClick={() => setSelected(item.id)} className="group flex w-16 flex-col items-center rounded-xl text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:ring-offset-2">
+                <span className={`flex h-16 w-16 items-center justify-center rounded-full border-4 bg-slate-300 text-xl font-bold text-slate-600 transition ${selected === item.id ? "border-blue-500" : "border-slate-200 group-hover:border-cyan-300"}`}>{getLearnerInitials(item)}</span>
+                <span className="mt-2 block max-w-20 truncate text-sm font-medium text-slate-700">{getLearnerInitials(item)}</span>
+              </button>)}
+            </div>
+          </fieldset> : <p className="text-sm text-slate-500">Add learners in Your Class to begin.</p>}
         </div>
       </section>
       {learner && <LearnerObservations key={learner.id} learner={learner} />}
