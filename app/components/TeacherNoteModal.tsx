@@ -362,6 +362,7 @@ export default function TeacherNoteModal({
                 />
                 <VoiceDictation
                   mode="teacher_note"
+                  transcriptTargetId="teacher-note-text"
                   disabled={saving}
                   onTranscript={(text) => {
                     setError("");

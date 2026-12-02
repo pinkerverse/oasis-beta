@@ -77,6 +77,20 @@ textarea::placeholder {
   color: #94a3b8;
 }
 
+/* Safari's native date editor must shrink inside narrow modal/grid columns. */
+input[type="date"] {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+input[type="date"]::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: left;
+}
+
 /* Keep single-select arrows inset consistently. Controls with their own icon
  * already use appearance-none and retain their existing layout. */
 select:not([multiple]):not([size]):not(.appearance-none),

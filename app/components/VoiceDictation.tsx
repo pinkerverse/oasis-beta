@@ -13,6 +13,7 @@ type VoiceDictationProps = {
   mode: DictationMode;
   disabled?: boolean;
   onTranscript: (text: string) => void;
+  transcriptTargetId: string;
 };
 
 type DictationStatus =
@@ -47,6 +48,7 @@ export default function VoiceDictation({
   mode,
   disabled = false,
   onTranscript,
+  transcriptTargetId,
 }: VoiceDictationProps) {
   const [expanded, setExpanded] = useState(false);
   const [privacyConfirmed, setPrivacyConfirmed] = useState(false);
@@ -63,6 +65,13 @@ export default function VoiceDictation({
   const mountedRef = useRef(true);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const panelId = useId();
+
+  useEffect(() => {
+    if (expanded || !message) return;
+    const draft = document.getElementById(transcriptTargetId);
+    draft?.focus({ preventScroll: true });
+    draft?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [expanded, message, transcriptTargetId]);
 
   function clearTimers() {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -143,20 +152,20 @@ export default function VoiceDictation({
       });
       const result = await response.json().catch(() => ({}));
 
-      if (!response.ok || typeof result.text !== "string") {
+      if (!mountedRef.current) return;
+      if (!response.ok || typeof result.text !== "string" || !result.text.trim()) {
         throw new Error(
           result.error || "OASIS could not transcribe that recording. Please try again."
         );
       }
 
       onTranscript(result.text);
+      setExpanded(false);
       setMessage(
         result.polished === false
-          ? mode === "observation"
-            ? "Added the transcript. Review it, then analyze the observation."
-            : "Added the transcript. Review it before saving."
+          ? "Added the transcript. Review it before saving."
           : mode === "observation"
-            ? "Added a polished observation draft. Review it, then analyze it."
+            ? "Added a polished observation draft. Review it before saving."
             : "Added a polished note draft. Review it before saving."
       );
     } catch (transcriptionError) {
@@ -407,12 +416,10 @@ export default function VoiceDictation({
               {error}
             </p>
           )}
-          {message && (
-            <p className="mt-3 text-xs font-semibold text-emerald-700">{message}</p>
-          )}
           </div>
         </>
       )}
+      <span role="status" className="sr-only">{message}</span>
     </div>
   );
 }

@@ -391,8 +391,8 @@ function ObservationModal({
           </div>
         </section>
 
-        <div className="mt-5 grid gap-5 md:grid-cols-[180px_1fr]">
-          <label className="block">
+        <div className="mt-5 grid min-w-0 grid-cols-1 gap-5 md:grid-cols-[180px_minmax(0,1fr)]">
+          <label className="block min-w-0">
             <span className="text-sm font-bold text-slate-900">Date</span>
             <input
               type="date"
@@ -402,13 +402,14 @@ function ObservationModal({
               className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900"
             />
           </label>
-          <label className="block">
+          <label className="block min-w-0">
             <span className="text-sm font-bold text-slate-900">Observation</span>
             <span className="mt-2 block rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-950">
               Use learner initials or school child IDs only. Do not enter full names or full dates of birth.
             </span>
             <span className="relative mt-3 block">
               <textarea
+                id="capture-observation-text"
                 value={observation}
                 onChange={(event) => {
                   setError("");
@@ -421,6 +422,7 @@ function ObservationModal({
               />
               <VoiceDictation
                 mode="observation"
+                transcriptTargetId="capture-observation-text"
                 disabled={saving}
                 onTranscript={(text) =>
                   setObservation((current) => appendDictationText(current, text))

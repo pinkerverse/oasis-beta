@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import AccountModal from "@/app/components/AccountModal";
+import LeuvenIcon from "@/app/components/LeuvenIcon";
 import ClassActionModals, {
   type ClassActionPanel,
 } from "@/app/components/ClassActionModals";
@@ -108,22 +109,25 @@ function ClassIcon({ className = "h-5 w-5" }: { className?: string }) {
 
 const menuItemClasses = "block w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-600 disabled:cursor-not-allowed disabled:text-slate-400";
 
-type ToolIcon = "class" | "upload" | "report" | "note" | "insight" | "settings" | "install";
+type ToolPathIcon = "class" | "upload" | "report" | "ptc" | "note" | "settings" | "install";
+type ToolIcon = ToolPathIcon | "learner" | "classroom" | "attainment" | "leuven";
 const toolItemClasses = "group/tool flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-cyan-50/70 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-cyan-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent";
 
 function ToolMenuContent({ icon, label, description }: { icon: ToolIcon; label: string; description?: string }) {
-  const paths: Record<ToolIcon, string> = {
+  const paths: Record<ToolPathIcon, string> = {
     class: "M3.5 19c.4-4 2.2-6 5.5-6s5.1 2 5.5 6M12 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0m2.5 6c3.7-.6 5.6 1.1 6 4M19.4 9a2.4 2.4 0 1 1-4.8 0 2.4 2.4 0 0 1 4.8 0",
     upload: "M12 16V4m-4 4 4-4 4 4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4",
     report: "M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5Zm0 0v5h5M8 12h8M8 16h5",
     note: "M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M15 4l5 5M10 14l1-5 7-7 5 5-7 7-6 1Z",
-    insight: "M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Zm13 0a3 3 0 1 0-6 0 3 3 0 0 0 6 0",
+    ptc: "M14 4H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h1v4l4-4h4a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2ZM19 9h1a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v3l-4-3h-3a2 2 0 0 1-2-2",
     settings: "M4 7h16M4 17h16M8 4v6M16 14v6",
     install: "M12 3v12m0 0 5-5m-5 5-5-5M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2",
   };
   return <>
     <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 text-slate-500 transition group-hover/tool:border-cyan-200 group-hover/tool:bg-white group-hover/tool:text-cyan-700">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-[19px] w-[19px]"><path d={paths[icon]} /></svg>
+      {icon === "leuven" ? <LeuvenIcon className="h-5 w-5" /> : icon === "learner" || icon === "classroom" || icon === "attainment" ? (
+        <Image src={icon === "learner" ? "/learner-intelligence-brain.png" : icon === "classroom" ? "/classroom-insights-eye.png" : "/class-attainment-icon.png"} alt="" width={128} height={128} loading="eager" className="h-5 w-5 object-contain opacity-70" />
+      ) : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-[19px] w-[19px]"><path d={paths[icon]} /></svg>}
     </span>
     <span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-5 text-slate-800">{label}</span>{description && <span className="mt-0.5 block text-xs leading-4 text-slate-500">{description}</span>}</span>
     <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-3.5 w-3.5 shrink-0 text-slate-300 group-hover/tool:text-cyan-600"><path d="m6 4 4 4-4 4" /></svg>
@@ -533,17 +537,17 @@ export default function OasisHeader({
                 <div className="px-3 pb-2 pt-2"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-cyan-700">Classroom tools</p></div>
                 <button type="button" aria-label="Upload documents" onClick={() => runPanelAction("documents", onUploadDocuments)} className={toolItemClasses}><ToolMenuContent icon="upload" label="Upload documents" description="Add private learner context" /></button>
                 <div className="mx-3 mb-2 mt-3 border-t border-slate-100 pt-3"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Reports & reflection</p></div>
-                <button type="button" aria-label="PTC Notes" onClick={() => runPanelAction("ptc", onPTCNotes)} disabled={ptcNotesRequiresLearnerSelection && !hasLearnerSelection} className={toolItemClasses}><ToolMenuContent icon="report" label="PTC Notes" description={ptcNotesRequiresLearnerSelection && !hasLearnerSelection ? "Select a learner in My Class" : "Prepare conference summaries"} /></button>
+                <button type="button" aria-label="PTC Notes" onClick={() => runPanelAction("ptc", onPTCNotes)} disabled={ptcNotesRequiresLearnerSelection && !hasLearnerSelection} className={toolItemClasses}><ToolMenuContent icon="ptc" label="PTC Notes" description={ptcNotesRequiresLearnerSelection && !hasLearnerSelection ? "Select a learner in My Class" : "Prepare conference summaries"} /></button>
                 <button type="button" aria-label="Report Helper" onClick={() => runPanelAction("report", onReportHelper)} className={toolItemClasses}><ToolMenuContent icon="report" label="Report Helper" description="Prepare and export mid-year reports" /></button>
                 <button type="button" aria-label="School report formats" onClick={() => runPanelAction("report-formats", onReportFormats)} className={toolItemClasses}><ToolMenuContent icon="settings" label="School report formats" description="Teach OASIS your required structure" /></button>
                 <div className="mt-2 border-t border-slate-100 pt-2 md:hidden">
                   <Link href="/" aria-current={classActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="class" label="Your Class" /></Link>
                   <button type="button" aria-label="Teacher Note" onClick={() => runPanelAction("teacher-note", onTeacherNote)} className={toolItemClasses}><ToolMenuContent icon="note" label="Teacher Note" /></button>
-                  <Link href="/learner-intelligence" aria-current={learnerIntelligenceActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="insight" label="Learner Insight" /></Link>
-                  <Link href="/classroom-insights" aria-current={classroomInsightsActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="insight" label="Classroom Intelligence" /></Link>
-                  <Link href="/class-attainment" aria-current={classAttainmentActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="report" label="Class Attainment" /></Link>
+                  <Link href="/learner-intelligence" aria-current={learnerIntelligenceActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="learner" label="Learner Insight" /></Link>
+                  <Link href="/classroom-insights" aria-current={classroomInsightsActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="classroom" label="Classroom Intelligence" /></Link>
+                  <Link href="/class-attainment" aria-current={classAttainmentActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="attainment" label="Class Attainment" /></Link>
                 </div>
-                <div className="mt-2 border-t border-slate-100 pt-2"><Link href="/leuven" aria-current={activePage === "leuven" ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="insight" label="Leuven scales" description="Optional wellbeing & involvement observations" /></Link></div>
+                <div className="mt-2 border-t border-slate-100 pt-2"><Link href="/leuven" aria-current={activePage === "leuven" ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="leuven" label="Leuven scales" description="Optional wellbeing & involvement observations" /></Link></div>
                 <div className="mt-2 border-t border-slate-100 pt-2"><button type="button" aria-label="Settings" onClick={openSettings} className={toolItemClasses}><ToolMenuContent icon="settings" label="Settings" /></button></div>
                 {!isStandalone && <div className="mt-2 border-t border-slate-100 pt-2"><button type="button" aria-label="Install OASIS" onClick={openInstall} className={toolItemClasses}><ToolMenuContent icon="install" label="Install OASIS" description="Add OASIS to this device" /></button></div>}
               </nav>}

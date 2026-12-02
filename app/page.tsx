@@ -7433,6 +7433,7 @@ if (checkingOnboarding) {
 
           <VoiceDictation
             mode="observation"
+            transcriptTargetId="new-observation-text"
             disabled={loading}
             onTranscript={(text) => {
               invalidateObservationAnalysis();

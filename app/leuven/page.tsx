@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import LeuvenIcon from "@/app/components/LeuvenIcon";
 import { useEffect, useState } from "react";
 import { useClassAccessRedirect } from "@/app/components/useClassAccessRedirect";
 import { getLearnerInitials } from "@/lib/learner-privacy";
@@ -148,7 +148,7 @@ export default function LeuvenPage() {
     <div className="mx-auto max-w-7xl space-y-6 pt-10">
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg">
         <div className="flex items-start gap-4 border-b border-slate-100 bg-gradient-to-r from-cyan-50 via-white to-indigo-50 px-6 py-8 sm:px-8">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-900"><Image src="/classroom-insights-eye.png" alt="" width={28} height={28} className="invert" /></div>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white"><LeuvenIcon className="h-7 w-7" /></div>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-cyan-700">Wellbeing & involvement · Optional tool</p>
             <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
