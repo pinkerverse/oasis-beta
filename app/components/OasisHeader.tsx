@@ -181,6 +181,9 @@ export default function OasisHeader({
   const [showObservationInbox, setShowObservationInbox] = useState(false);
   const [observationInboxCount, setObservationInboxCount] = useState(0);
   const hasLearnerSelection = selectedLearnerIds.length > 0;
+  const learnerInsightHref = selectedLearnerIds.length === 1
+    ? `/learner-intelligence?${new URLSearchParams({ learner: selectedLearnerIds[0] }).toString()}`
+    : "/learner-intelligence";
   const accountName = suppliedAccountName || loadedAccountName;
   const accountEmail = suppliedAccountEmail || loadedAccountEmail;
 
@@ -385,7 +388,7 @@ export default function OasisHeader({
               </Link>
 
               <Link
-                href="/learner-intelligence"
+                href={learnerInsightHref}
                 aria-label="Learner Insight"
                 aria-current={learnerIntelligenceActive ? "page" : undefined}
                 className={`${actionButtonClasses(learnerIntelligenceActive)} hidden md:flex`}
@@ -543,7 +546,7 @@ export default function OasisHeader({
                 <div className="mt-2 border-t border-slate-100 pt-2 md:hidden">
                   <Link href="/" aria-current={classActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="class" label="Your Class" /></Link>
                   <button type="button" aria-label="Teacher Note" onClick={() => runPanelAction("teacher-note", onTeacherNote)} className={toolItemClasses}><ToolMenuContent icon="note" label="Teacher Note" /></button>
-                  <Link href="/learner-intelligence" aria-current={learnerIntelligenceActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="learner" label="Learner Insight" /></Link>
+                  <Link href={learnerInsightHref} aria-current={learnerIntelligenceActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="learner" label="Learner Insight" /></Link>
                   <Link href="/classroom-insights" aria-current={classroomInsightsActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="classroom" label="Classroom Intelligence" /></Link>
                   <Link href="/class-attainment" aria-current={classAttainmentActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="attainment" label="Class Attainment" /></Link>
                 </div>

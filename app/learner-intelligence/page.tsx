@@ -767,6 +767,8 @@ export default function LearnerIntelligencePage() {
             )
           ) {
             setSelectedLearnerId(requestedLearnerId);
+          } else {
+            setSelectedLearnerId("");
           }
 
           if (frameworksResponse.ok) {

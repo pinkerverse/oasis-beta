@@ -78,7 +78,7 @@ type Props = {
 };
 
 const CATEGORY_LABELS = {
-  unclassified: "Unclassified / internal draft",
+  unclassified: "Not categorised",
   internal_teacher_note: "Internal teacher note",
   share_later: "Share later — learning observation",
 } as const;
@@ -129,9 +129,7 @@ function statusLabel(observation: InboxObservation, processingIsStale: boolean) 
   if (observation.processing_status === "processing") return "Analyzing framework";
   if (observation.processing_status === "failed") return "Analysis failed";
   if (observation.review_status === "confirmed") {
-    if (observation.sharing_status === "shared") return "Shared";
-    if (observation.sharing_status === "ready_to_share") return "Ready to share";
-    return "Confirmed";
+    return "Learning confirmed";
   }
   return "Needs review";
 }
@@ -692,7 +690,7 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
               <div className="mt-4 grid grid-cols-3 gap-2">
                 <div className="rounded-xl bg-slate-50 px-3 py-3"><p className="text-xl font-bold text-slate-900">{dateFiltered.length}</p><p className="text-xs text-slate-500">Captured</p></div>
                 <div className="rounded-xl bg-amber-50 px-3 py-3"><p className="text-xl font-bold text-amber-800">{periodNeedReview}</p><p className="text-xs text-amber-700">Need review</p></div>
-                <div className="rounded-xl bg-emerald-50 px-3 py-3"><p className="text-xl font-bold text-emerald-800">{periodConfirmed}</p><p className="text-xs text-emerald-700">Confirmed</p></div>
+                <div className="rounded-xl bg-emerald-50 px-3 py-3"><p className="text-xl font-bold text-emerald-800">{periodConfirmed}</p><p className="text-xs text-emerald-700">Learning confirmed</p></div>
               </div>
             </div>
 
@@ -700,7 +698,7 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
               <div className="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
                 {(["all", "needs_review", "confirmed", "ready_to_share", "shared"] as StatusFilter[]).map((filter) => (
                   <button key={filter} type="button" onClick={() => setStatusFilter(filter)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold ${statusFilter === filter ? "border-cyan-700 bg-cyan-50 text-cyan-800" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
-                    {filter === "all" ? "All" : filter === "needs_review" ? "Needs Review" : filter === "confirmed" ? "Confirmed" : filter === "ready_to_share" ? "Ready to Share" : "Shared"}
+                    {filter === "all" ? "All" : filter === "needs_review" ? "Needs Review" : filter === "confirmed" ? "Learning confirmed" : filter === "ready_to_share" ? "Ready to Share" : "Shared"}
                   </button>
                 ))}
               </div>
@@ -761,7 +759,9 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
                       ) : (
                         <>
                           <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-700">{observation.observation}</p>
-                          <p className="mt-3 text-xs font-medium text-slate-500">{CATEGORY_LABELS[observation.observation_category || "unclassified"]}</p>
+                          <p className="mt-3 text-xs font-medium text-slate-500">Category: {CATEGORY_LABELS[observation.observation_category || "unclassified"]}
+                            {" · Sharing: "}{observation.sharing_status === "shared" ? "Marked as shared" : observation.sharing_status === "ready_to_share" ? "Ready to share" : "Not marked for sharing"}
+                          </p>
                           <div className="mt-4 flex flex-wrap gap-2">
                             <button type="button" onClick={() => beginEditing(observation)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"><Icon name="edit" className="h-4 w-4" />Edit & rephrase</button>
                             {(processingIsStale || observation.processing_status === "failed") && <button type="button" onClick={() => void retryAnalysis(observation)} disabled={savingId === observation.id} className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 disabled:opacity-50"><Icon name="wand" className="h-4 w-4" />Retry framework analysis</button>}

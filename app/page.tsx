@@ -292,6 +292,11 @@ const [firstRunPreferenceLoaded, setFirstRunPreferenceLoaded] =
   useState(false);
 const [classTeacherEvidence, setClassTeacherEvidence] = useState<ClassTeacherEvidence[]>([]);
 const [learnerEvidenceRefreshKey, setLearnerEvidenceRefreshKey] = useState(0);
+const [learnerEvidenceLoad, setLearnerEvidenceLoad] = useState<{
+  learnerId: string;
+  refreshKey: number;
+  status: "loading" | "ready" | "error";
+} | null>(null);
 const [journalEntries, setJournalEntries] = useState<any[]>([]);
   const [selectedChildren, setSelectedChildren] = useState<string[]>([]);
 
@@ -2527,73 +2532,15 @@ useEffect(() => {
   loadAssessmentSettings();
 }, []);
 
-useEffect(() => {
-  let cancelled = false;
-
-  async function loadLearnerBaseline() {
-    if (selectedChildren.length !== 1) {
-      setLearnerBaseline(null);
-      return;
-    }
-
-    try {
-      const learnerId = selectedChildren[0];
-
-      const response = await fetch(
-        `/api/baselines?learnerId=${learnerId}`,
-        {
-          cache: "no-store",
-        }
-      );
-
-      const result = await response.json();
-
-      if (response.status === 401) {
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          result.error ||
-            "Failed to load learner baseline."
-        );
-      }
-
-  if (!cancelled) {
-  const baseline =
-    result.baseline ?? null;
-
-  setLearnerBaseline(
-    baseline
-  );
-
-  if (!baseline) {
-    setSnapshotFrom(
-      (current) =>
-        current === "Baseline"
-          ? "First Evidence"
-          : current
-    );
-  }
-}
-    } catch (error) {
-      console.error(
-        "Failed to load learner baseline:",
-        error
-      );
-
-      if (!cancelled) {
-        setLearnerBaseline(null);
-      }
-    }
-  }
-loadLearnerBaseline();
-  return () => {
-    cancelled = true;
-  };
-}, [selectedChildren]);
-
     const showLearnerOverview = selectedChildren.length === 1;
+const learnerEvidencePending = showLearnerOverview && (
+  learnerEvidenceLoad?.learnerId !== selectedChildren[0] ||
+  learnerEvidenceLoad?.refreshKey !== learnerEvidenceRefreshKey ||
+  learnerEvidenceLoad?.status === "loading"
+);
+const learnerEvidenceFailed = showLearnerOverview && !learnerEvidencePending &&
+  learnerEvidenceLoad?.status === "error";
+const learnerEvidenceReady = showLearnerOverview && !learnerEvidencePending && !learnerEvidenceFailed;
 const [selectedAreas, setSelectedAreas] =
   useState<string[]>([]);
 const [pupils, setPupils] = useState<any[]>([]);
@@ -6529,59 +6476,58 @@ useEffect(() => {
 
 useEffect(() => {
   let cancelled = false;
+  const controller = new AbortController();
 
   async function loadLearnerObservations() {
-    if (selectedChildren.length !== 1) {
-      setLearnerObservations([]);
-      setLearnerOverviewSources({
-        teacherNotes: [],
-        ptcReports: [],
-        importedDocuments: [],
-      });
+    const learnerId = selectedChildren.length === 1 ? selectedChildren[0] : "";
+    setLearnerObservations([]);
+    setLearnerOverviewSources({ teacherNotes: [], ptcReports: [], importedDocuments: [] });
+    setLearnerBaseline(null);
+    if (!learnerId) {
+      setLearnerEvidenceLoad(null);
       return;
     }
 
+    const loadIdentity = { learnerId, refreshKey: learnerEvidenceRefreshKey };
+    setLearnerEvidenceLoad({ ...loadIdentity, status: "loading" });
     try {
-      const learnerId = encodeURIComponent(selectedChildren[0]);
-      const [journalResponse, sourceResponse] = await Promise.all([
-        fetch(`/api/journal?learner=${learnerId}`, { cache: "no-store" }),
-        fetch(`/api/learner-overview-sources?learner=${learnerId}`, {
-          cache: "no-store",
-        }),
+      const encodedId = encodeURIComponent(learnerId);
+      const responses = await Promise.all([
+        fetch(`/api/journal?learner=${encodedId}`, { cache: "no-store", signal: controller.signal }),
+        fetch(`/api/learner-overview-sources?learner=${encodedId}`, { cache: "no-store", signal: controller.signal }),
+        fetch(`/api/baselines?learnerId=${encodedId}`, { cache: "no-store", signal: controller.signal }),
       ]);
-      const [journalResult, sourceResult] = await Promise.all([
-        journalResponse.json(),
-        sourceResponse.json(),
-      ]);
-
+      // A failed source must never look like an empty learner record.
+      if (responses.some((response) => !response.ok)) {
+        throw new Error("Learner evidence could not be loaded.");
+      }
+      const [journalResult, sourceResult, baselineResult] = await Promise.all(
+        responses.map((response) => response.json())
+      );
       if (cancelled) return;
       setLearnerObservations(journalResult.entries || []);
-      setLearnerOverviewSources(
-        sourceResponse.ok
-          ? {
-              teacherNotes: sourceResult.teacherNotes ?? [],
-              ptcReports: sourceResult.ptcReports ?? [],
-              importedDocuments: sourceResult.importedDocuments ?? [],
-            }
-          : { teacherNotes: [], ptcReports: [], importedDocuments: [] }
-      );
-
-    } catch (error) {
-      console.error(error);
-      if (cancelled) return;
-      setLearnerObservations([]);
       setLearnerOverviewSources({
-        teacherNotes: [],
-        ptcReports: [],
-        importedDocuments: [],
+        teacherNotes: sourceResult.teacherNotes ?? [],
+        ptcReports: sourceResult.ptcReports ?? [],
+        importedDocuments: sourceResult.importedDocuments ?? [],
       });
+      const baseline = baselineResult.baseline ?? null;
+      setLearnerBaseline(baseline);
+      if (!baseline) {
+        setSnapshotFrom((current) => current === "Baseline" ? "First Evidence" : current);
+      }
+      setLearnerEvidenceLoad({ ...loadIdentity, status: "ready" });
+    } catch (error) {
+      if (cancelled) return;
+      console.error("Failed to load learner evidence:", error);
+      setLearnerEvidenceLoad({ ...loadIdentity, status: "error" });
     }
   }
 
-  loadLearnerObservations();
-
+  void loadLearnerObservations();
   return () => {
     cancelled = true;
+    controller.abort();
   };
 }, [selectedChildren, learnerEvidenceRefreshKey]);
 
@@ -7156,6 +7102,9 @@ if (checkingOnboarding) {
         </h2>
         <p className="mt-1 text-sm text-slate-500">
           {pupils.length} active {pupils.length === 1 ? "child" : "children"}
+        </p>
+        <p className="mt-1 text-xs text-slate-500">
+          Dots show this week&apos;s observation coverage, not attainment.
         </p>
       </div>
 
@@ -8066,6 +8015,18 @@ const hasOverride =
 
     </div>
 
+  ) : learnerEvidencePending ? (
+    <div role="status" className="rounded-3xl border border-slate-200 bg-white p-8 text-center text-slate-500 shadow-sm">
+      Loading learner evidence…
+    </div>
+  ) : learnerEvidenceFailed ? (
+    <div role="alert" className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+      <h3 className="font-semibold text-slate-900">Learner evidence could not be loaded</h3>
+      <p className="mt-2 text-sm text-slate-500">Try again to see this learner&apos;s saved progress and evidence.</p>
+      <button type="button" onClick={() => setLearnerEvidenceRefreshKey((key) => key + 1)} className="mt-4 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+        Try again
+      </button>
+    </div>
   ) : (
 
     <div className="mt-8 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
@@ -8390,7 +8351,7 @@ const hasOverride =
 
 )}
 
-{selectedChildren.length === 1 && (
+{learnerEvidenceReady && (
   <>
     {/* ASSESSMENT SNAPSHOT */}
 

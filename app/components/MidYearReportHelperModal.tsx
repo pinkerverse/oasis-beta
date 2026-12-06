@@ -541,8 +541,8 @@ export default function MidYearReportHelperModal({
                       {exporting
                         ? "Preparing Word document..."
                         : reports.length === 1
-                          ? "Download Word document"
-                          : `Download ${reports.length} reports as Word`}
+                          ? "Download Word to personalise"
+                          : `Download ${reports.length} Word reports to personalise`}
                     </button>
                   </div>
                 </div>

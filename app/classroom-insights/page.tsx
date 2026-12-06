@@ -845,8 +845,9 @@ export default function ClassroomInsightsPage() {
                         The learning environment
                       </p>
                       <h2 className="mt-1 text-xl font-bold text-slate-900">
-                        Environment Effectiveness
+                        Where learning was observed
                       </h2>
+                      <p className="mt-1 text-xs font-medium text-slate-500">All recorded evidence · all dates</p>
                       <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
                         Where observation wording shows learning taking place across a provisional Pre-K 3/4 environment. More colour means the environment appears more often in the evidence—not that another area is ineffective.
                       </p>
