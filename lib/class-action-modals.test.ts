@@ -22,7 +22,7 @@ test("classroom actions use direct shared modals instead of an embedded dashboar
   assert.match(modals, /createPortal/);
   assert.match(modals, /document\.body/);
   assert.match(modals, /closeModalOnBackdropPress/);
-  assert.match(modals, /event\.key === "Escape"/);
+  assert.match(modals, /useModalFocus/);
 });
 
 test("Today’s Focus keeps the detailed daily teaching flow", () => {

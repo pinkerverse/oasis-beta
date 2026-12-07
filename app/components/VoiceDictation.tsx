@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import useModalFocus from "@/app/components/useModalFocus";
 
 import {
   DICTATION_MAX_BYTES,
@@ -65,6 +66,7 @@ export default function VoiceDictation({
   const mountedRef = useRef(true);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const panelId = useId();
+  const panelFocusRef = useModalFocus(expanded, () => closePanel());
 
   useEffect(() => {
     if (expanded || !message) return;
@@ -107,16 +109,10 @@ export default function VoiceDictation({
       if (!rootRef.current?.contains(event.target as Node)) setExpanded(false);
     }
 
-    function closeWithEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setExpanded(false);
-    }
-
     document.addEventListener("mousedown", closeWhenClickingOutside);
-    document.addEventListener("keydown", closeWithEscape);
 
     return () => {
       document.removeEventListener("mousedown", closeWhenClickingOutside);
-      document.removeEventListener("keydown", closeWithEscape);
     };
   }, [expanded, status]);
 
@@ -338,6 +334,10 @@ export default function VoiceDictation({
             className="fixed inset-0 z-40 cursor-default bg-slate-950/20 sm:hidden"
           />
           <div
+            ref={panelFocusRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Voice dictation"
             id={panelId}
             className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 max-h-[calc(100dvh-1.5rem)] w-auto overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-2xl [-webkit-overflow-scrolling:touch] sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-12 sm:max-h-[min(80dvh,36rem)] sm:w-96 sm:shadow-xl"
           >

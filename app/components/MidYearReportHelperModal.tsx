@@ -1,5 +1,7 @@
 "use client";
 
+import useModalFocus from "@/app/components/useModalFocus";
+
 import { useEffect, useMemo, useState } from "react";
 
 import {
@@ -63,6 +65,7 @@ export default function MidYearReportHelperModal({
   onViewEvidence,
   onClose,
 }: Props) {
+  const modalFocusRef = useModalFocus(true, onClose);
   const validInitialIds = initialLearnerIds.filter((learnerId) =>
     learners.some((learner) => learner.id === learnerId)
   );
@@ -320,6 +323,7 @@ export default function MidYearReportHelperModal({
   return (
     <div onPointerDown={(event) => closeModalOnBackdropPress(event, onClose)} className="oasis-modal-backdrop fixed inset-0 z-[70] flex justify-center bg-black/30 p-3 backdrop-blur-sm sm:p-6">
       <div
+        ref={modalFocusRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="midyear-report-title"
@@ -692,7 +696,7 @@ function ReportReadinessPanel({
           Select a learner to review the evidence available for their report.
         </div>
       ) : (
-        <div className="max-h-[38vh] divide-y divide-slate-200 overflow-y-auto">
+        <div className="divide-y divide-slate-200 sm:max-h-[38vh] sm:overflow-y-auto">
           {readiness.map((learner) => {
             const expanded = expandedLearnerId === learner.learnerId;
             const style = READINESS_STYLES[learner.status];

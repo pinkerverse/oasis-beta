@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import useModalFocus from "@/app/components/useModalFocus";
 import ExpandableEvidenceText from "@/app/components/ExpandableEvidenceText";
 
 import { closeModalOnBackdropPress } from "@/lib/modal-backdrop";
@@ -218,15 +219,11 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
       () => void loadInbox({ showLoading: true }),
       0
     );
-    closeButtonRef.current?.focus();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     return () => {
       window.clearTimeout(loadTimer);
       const activeLoad = activeLoadRef.current;
       activeLoadRef.current = null;
       activeLoad?.abort();
-      document.body.style.overflow = previousOverflow;
     };
   }, [loadInbox]);
 
@@ -255,24 +252,11 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
     onClose();
   }, [draft, onClose]);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      if (learningReview) {
-        setLearningReview(null);
-        setShowAddLearningArea(false);
-        setManualAreaId("");
-        setManualStatementIds([]);
-        setManualStatementLevels({});
-        setManualEvidence("");
-        return;
-      }
-      requestClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [learningReview, requestClose]);
+  const inboxFocusRef = useModalFocus<HTMLElement>(true, requestClose);
+  const reviewFocusRef = useModalFocus<HTMLElement>(Boolean(learningReview), () => {
+    setLearningReview(null);
+    resetLearningAreaForm();
+  });
 
   const learnerMap = useMemo(() => new Map(learners.map((learner) => [learner.id, learner])), [learners]);
   const today = localDateKey(new Date());
@@ -655,8 +639,8 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
 
   return createPortal(
     <>
-    <div onPointerDown={(event) => closeModalOnBackdropPress(event, requestClose)} className="oasis-modal-backdrop fixed inset-0 z-[70] flex justify-center bg-black/35 p-2 backdrop-blur-sm sm:p-5">
-      <section role="dialog" aria-modal="true" aria-labelledby="observation-inbox-title" className="oasis-modal-surface oasis-contained-mobile-modal flex h-[calc(100dvh-1rem)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-slate-50 shadow-2xl sm:h-[min(900px,calc(100dvh-2.5rem))]">
+    <div inert={Boolean(learningReview)} onPointerDown={(event) => closeModalOnBackdropPress(event, requestClose)} className="oasis-modal-backdrop fixed inset-0 z-[70] flex justify-center bg-black/35 p-2 backdrop-blur-sm sm:p-5">
+      <section ref={inboxFocusRef} role="dialog" aria-modal="true" aria-labelledby="observation-inbox-title" className="oasis-modal-surface oasis-contained-mobile-modal flex h-[calc(100dvh-1rem)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-slate-50 shadow-2xl sm:h-[min(900px,calc(100dvh-2.5rem))]">
         <header className="flex shrink-0 items-start justify-between gap-4 rounded-t-3xl border-b border-slate-200 bg-white px-5 py-5 sm:px-7">
           <div className="flex min-w-0 items-start gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white"><Icon name="inbox" /></span>
@@ -799,6 +783,7 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
         className="oasis-modal-backdrop fixed inset-0 z-[80] flex justify-center bg-slate-950/55 p-2 backdrop-blur-sm sm:p-5"
       >
         <section
+          ref={reviewFocusRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="learning-review-title"

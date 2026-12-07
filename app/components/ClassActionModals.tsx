@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
 import TeacherNoteModal from "@/app/components/TeacherNoteModal";
+import useModalFocus from "@/app/components/useModalFocus";
 import VoiceDictation from "@/app/components/VoiceDictation";
 import { appendDictationText } from "@/lib/dictation";
 import { createFallbackFocusGuidance } from "@/lib/focus-guidance";
@@ -1026,22 +1027,14 @@ export default function ClassActionModals({
     };
   }, [context, panel]);
 
-  useEffect(() => {
-    if (!panel) return;
-
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeActivePanel();
-    };
-
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [closeActivePanel, panel]);
+  const modalFocusRef = useModalFocus(Boolean(panel && activePanel), closeActivePanel,
+    `${activePanel}:${context ? "ready" : "loading"}:${Boolean(error)}`);
 
   if (!panel || !activePanel) return null;
 
   if (error) {
     return createPortal(
-      <ContextMessage
+      <div ref={modalFocusRef}><ContextMessage
         error={error}
         onClose={onClose}
         retry={() => {
@@ -1058,20 +1051,20 @@ export default function ClassActionModals({
               )
             );
         }}
-      />,
+      /></div>,
       document.body
     );
   }
 
   if (!context) {
     return createPortal(
-      <LoadingModal panel={activePanel} onClose={onClose} />,
+      <div ref={modalFocusRef}><LoadingModal panel={activePanel} onClose={onClose} /></div>,
       document.body
     );
   }
 
   return createPortal(
-    <>
+    <div ref={modalFocusRef}>
       {panel === "focus" && <div hidden={activePanel !== "focus"}>
         <FocusModal context={context} onClose={onClose}
           onAddObservation={(learnerIds) => { setActiveLearnerIds(learnerIds); setActivePanel("observation"); }}
@@ -1108,7 +1101,7 @@ export default function ClassActionModals({
         }}
         onClose={closeActivePanel}
       />}
-    </>,
+    </div>,
     document.body
   );
 }
