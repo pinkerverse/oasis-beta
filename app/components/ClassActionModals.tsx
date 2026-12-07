@@ -789,7 +789,7 @@ function FocusModal({
               })}
             </div>
 
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <div className="mt-4 grid items-start gap-4 md:grid-cols-2">
               {context.focusItems.map((item, index) => {
                 const guidance = createFallbackFocusGuidance({
                   id: item.guidanceId,
@@ -833,7 +833,10 @@ function FocusModal({
                       {item.learnerName}
                     </h3>
 
-                    <div className="mt-3 rounded-xl bg-slate-50 p-3">
+                    <p className="mt-2 text-sm leading-5 text-slate-700">{guidance.friendlyGoal}</p>
+                    <details className="mt-3 min-w-0">
+                      <summary className="cursor-pointer rounded-lg py-2 text-sm font-semibold text-cyan-800">View activity options and framework link</summary>
+                    <div className="mt-2 rounded-xl bg-slate-50 p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                           Choose an option for today
@@ -842,9 +845,6 @@ function FocusModal({
                           {item.readinessLabel}
                         </span>
                       </div>
-                      <p className="mt-1 text-sm leading-5 text-slate-700">
-                        {guidance.friendlyGoal}
-                      </p>
 
                       <div className="mt-3 flex rounded-xl bg-slate-200/70 p-1">
                         {guidance.suggestions.map((_, suggestionIndex) => {
@@ -926,6 +926,7 @@ function FocusModal({
                           </p>
                         </div>
                       </div>
+                    </details>
                     </details>
 
                     {evidenceChoiceId === item.guidanceId ? (

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import ExpandableEvidenceText from "@/app/components/ExpandableEvidenceText";
 
 import { closeModalOnBackdropPress } from "@/lib/modal-backdrop";
 import type { FrameworkDefinition } from "@/lib/framework";
@@ -758,7 +759,7 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
                         </div>
                       ) : (
                         <>
-                          <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-700">{observation.observation}</p>
+                          <div className="mt-4"><ExpandableEvidenceText text={observation.observation ?? ""} /></div>
                           <p className="mt-3 text-xs font-medium text-slate-500">Category: {CATEGORY_LABELS[observation.observation_category || "unclassified"]}
                             {" · Sharing: "}{observation.sharing_status === "shared" ? "Marked as shared" : observation.sharing_status === "ready_to_share" ? "Ready to share" : "Not marked for sharing"}
                           </p>
@@ -852,9 +853,7 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
                     {learningObservation ? displayDate(learningObservation) : ""}
                   </p>
                 </div>
-                <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">
-                  {learningObservation?.observation}
-                </p>
+
               </div>
 
               {learningCatalogLoading ? (
@@ -1009,13 +1008,13 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
                                   {match.suggestedLevel ? ` · OASIS suggested ${match.suggestedLevel}` : ""}
                                 </p>
                               </div>
-                              <div className="flex flex-wrap items-end gap-2">
-                                <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                              <div className="flex min-w-0 flex-wrap items-end gap-2">
+                                <label className="min-w-0 text-xs font-semibold uppercase tracking-wide text-slate-500">
                                   Teacher judgement
                                   <select
                                     value={currentLevel}
                                     onChange={(event) => setReviewedLevel(matchIndex, event.target.value)}
-                                    className="mt-1 block rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold normal-case tracking-normal text-slate-900"
+                                    className="mt-1 block max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold normal-case tracking-normal text-slate-900"
                                   >
                                     {assessmentLabels.map((level) => <option key={level} value={level}>{level}</option>)}
                                   </select>
@@ -1040,16 +1039,20 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
                                         <Icon name="trash" className="h-4 w-4" />
                                       </button>
                                     </div>
-                                    {statement.developmentalLevel !== null && (
-                                      <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
-                                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Matched progression · Level {statement.developmentalLevel}</p>
-                                        {progression && <p className="mt-1 text-sm leading-6 text-slate-700">{progression}</p>}
-                                      </div>
-                                    )}
                                     <div className="mt-3 rounded-lg bg-cyan-50 p-3">
                                       <p className="text-xs font-semibold text-cyan-800">Evidence OASIS matched</p>
                                       <p className="mt-1 text-sm leading-6 text-cyan-950">{statement.evidence}</p>
                                     </div>
+                                    {statement.developmentalLevel !== null && (
+                                      <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
+                                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Matched progression · Level {statement.developmentalLevel}</p>
+                                        {progression && <details className="mt-2">
+                                          <summary className="cursor-pointer py-2 text-xs font-semibold text-slate-600">Read full framework descriptor</summary>
+                                          <p className="mt-1 text-sm leading-6 text-slate-700">{progression}</p>
+                                        </details>}
+                                      </div>
+                                    )}
+
                                   </div>
                                 );
                               })}
@@ -1065,6 +1068,10 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
                   The active framework could not be loaded. Close this review and try again.
                 </div>
               )}
+              <details className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                <summary className="cursor-pointer py-2 text-sm font-semibold text-slate-700">Read full observation</summary>
+                <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{learningObservation?.observation}</p>
+              </details>
             </div>
           </div>
 

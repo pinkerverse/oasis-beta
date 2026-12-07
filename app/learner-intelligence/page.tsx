@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import ExpandableEvidenceText from "@/app/components/ExpandableEvidenceText";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
@@ -573,15 +574,15 @@ const toneClasses: Record<IntelligenceCard["tone"], string> = {
   slate: "border-slate-200 bg-slate-50",
 };
 
-function InsightCard({ card }: { card: IntelligenceCard }) {
+function InsightCard({ card, actionFirst = false }: { card: IntelligenceCard; actionFirst?: boolean }) {
   return (
     <article
       className={`rounded-2xl border p-5 ${toneClasses[card.tone]}`}
     >
       <h4 className="font-bold text-slate-900">{card.title}</h4>
-      <p className="mt-2 text-sm leading-6 text-slate-600">
-        {card.summary}
-      </p>
+      <div className="mt-2">
+      <ExpandableEvidenceText text={actionFirst && card.teachingResponse ? card.teachingResponse : card.summary} expandLabel="Read insight and sources">
+      {actionFirst && card.teachingResponse && <p className="mt-3 text-sm leading-6 text-slate-600">{card.summary}</p>}
 
       {card.context && (
         <div className="mt-3 rounded-xl border border-white/80 bg-white/70 px-3 py-2.5">
@@ -594,7 +595,7 @@ function InsightCard({ card }: { card: IntelligenceCard }) {
         </div>
       )}
 
-      {card.teachingResponse && (
+      {!actionFirst && card.teachingResponse && (
         <div className="mt-3 rounded-xl bg-slate-900 px-3 py-3 text-white">
           <p className="text-[11px] font-bold uppercase tracking-wide text-cyan-200">
             What this may mean for teaching
@@ -628,6 +629,8 @@ function InsightCard({ card }: { card: IntelligenceCard }) {
           </div>
         </details>
       )}
+      </ExpandableEvidenceText>
+      </div>
     </article>
   );
 }
@@ -637,11 +640,13 @@ function InsightGroup({
   description,
   cards,
   emptyMessage,
+  actionFirst = false,
 }: {
   title: string;
   description: string;
   cards: IntelligenceCard[];
   emptyMessage: string;
+  actionFirst?: boolean;
 }) {
   return (
     <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -653,7 +658,7 @@ function InsightGroup({
       {cards.length > 0 ? (
         <div className="mt-5 space-y-4">
           {cards.map((card, index) => (
-            <InsightCard key={`${card.title}-${index}`} card={card} />
+            <InsightCard key={`${card.title}-${index}`} card={card} actionFirst={actionFirst} />
           ))}
         </div>
       ) : (
@@ -1156,6 +1161,12 @@ export default function LearnerIntelligencePage() {
     };
   }, [privacySafeEntries, intelligence, synthesisedIntelligence]);
 
+  const takeaway = [
+    ...displayedIntelligence.patterns,
+    ...displayedIntelligence.strengths,
+    ...displayedIntelligence.independence,
+  ].find((card) => card.evidence.length > 0);
+
   return (
     <main className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 px-4 pb-12 sm:px-8">
       <div className="mx-auto max-w-7xl pt-10">
@@ -1368,6 +1379,30 @@ export default function LearnerIntelligencePage() {
                 </button>
               </div>
 
+              {entries.length > 0 && <>
+                    {!intelligenceLoading && takeaway && (
+                      <section className="mt-6 rounded-2xl border border-cyan-200 bg-cyan-50/70 p-5">
+                        <h3 className="text-lg font-bold text-slate-900">At a glance</h3>
+                        <p className="mt-1 text-xs text-slate-500">From the recorded evidence · explore the supporting insights below</p>
+                        <div className="mt-3"><ExpandableEvidenceText key={selectedLearnerId} text={takeaway.summary} expandLabel="Read full takeaway" /></div>
+                      </section>
+                    )}
+
+                    {!intelligenceLoading && (
+                    <div className="mt-5">
+                      <InsightGroup
+                        key={selectedLearnerId}
+                        actionFirst
+                        title="Worth noticing next"
+                        description="A focused question or teaching response that can test and extend the current interpretation."
+                        cards={displayedIntelligence.noticing}
+                        emptyMessage="There is not yet enough evidence to suggest a useful next noticing priority."
+                      />
+                    </div>
+                    )}
+
+              </>}
+
               {entries.length === 0 ? (
                 <div className="mt-7 rounded-2xl border border-dashed border-amber-300 bg-amber-50 p-6">
                   <h3 className="font-bold text-slate-900">
@@ -1514,7 +1549,9 @@ export default function LearnerIntelligencePage() {
                     )}
 
                     {!intelligenceLoading && (
-                    <div className="mt-6 grid items-start gap-5 lg:grid-cols-2">
+                    <details key={selectedLearnerId} className="mt-6 rounded-2xl border border-slate-200 p-4 sm:p-5">
+                    <summary className="cursor-pointer py-2 text-sm font-semibold text-slate-700">Explore all insights and supporting evidence</summary>
+                    <div className="mt-4 grid items-start gap-5 lg:grid-cols-2">
 
                       <InsightGroup
                         title="How learning appears to happen"
@@ -1586,18 +1623,10 @@ export default function LearnerIntelligencePage() {
                         )}
                       </section>
                     </div>
+                    </details>
                     )}
 
-                    {!intelligenceLoading && (
-                    <div className="mt-5">
-                      <InsightGroup
-                        title="Worth noticing next"
-                        description="A focused question or teaching response that can test and extend the current interpretation."
-                        cards={displayedIntelligence.noticing}
-                        emptyMessage="There is not yet enough evidence to suggest a useful next noticing priority."
-                      />
-                    </div>
-                    )}
+
                   </div>
                 </>
               )}
