@@ -1,6 +1,8 @@
 import { Resend } from "resend";
 
 const invitationAddress = "accounts@mail.useoasis.app";
+// Keep automatic responses to forwarded copies out of the invitation reply route.
+const forwardingSender = "OASIS replies <invite-forwarder@mail.useoasis.app>";
 const replyMailbox = "steffen@useoasis.app";
 
 export async function POST(request: Request) {
@@ -46,7 +48,7 @@ export async function POST(request: Request) {
   const result = await resend.emails.receiving.forward(
     {
       emailId: data.email_id,
-      from: `OASIS replies <${invitationAddress}>`,
+      from: forwardingSender,
       to: replyMailbox,
       passthrough: false,
       text: "A reply to an OASIS invitation is attached as the original message.",
