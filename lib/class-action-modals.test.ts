@@ -27,10 +27,13 @@ test("classroom actions use direct shared modals instead of an embedded dashboar
 
 test("Today’s Focus keeps the detailed daily teaching flow", () => {
   const modals = source("../app/components/ClassActionModals.tsx");
+  const wholeClass = source("../app/components/WholeClassDailyFocus.tsx");
 
-  assert.match(modals, /Whole-class daily focus/);
-  assert.match(modals, /3–5 minutes/);
-  assert.match(modals, /Today’s quick whole-class activity/);
+  assert.match(modals, /<WholeClassDailyFocus/);
+  assert.match(source("../app/page.tsx"), /<WholeClassDailyFocus/);
+  assert.match(wholeClass, /Whole-class daily focus/);
+  assert.match(wholeClass, /3–5 minutes/);
+  assert.match(wholeClass, /Why OASIS chose this/);
   assert.match(modals, /Choose an option for today/);
   assert.match(modals, /Why this priority &amp; framework link/);
   assert.match(modals, /Journal observation/);

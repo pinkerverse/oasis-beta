@@ -7,6 +7,8 @@ import DialogCloseButton from "@/app/components/DialogCloseButton";
 import TeacherNoteModal from "@/app/components/TeacherNoteModal";
 import useModalFocus from "@/app/components/useModalFocus";
 import VoiceDictation from "@/app/components/VoiceDictation";
+import WholeClassDailyFocus from "@/app/components/WholeClassDailyFocus";
+import { localDateKey } from "@/lib/observation-inbox";
 import { appendDictationText } from "@/lib/dictation";
 import { createFallbackFocusGuidance } from "@/lib/focus-guidance";
 import {
@@ -496,9 +498,7 @@ function FocusModal({
     }
   }, [evidenceChoiceId]);
 
-  const [focusDayNumber] = useState(() =>
-    Math.floor(Date.now() / 86_400_000)
-  );
+  const [wholeClassDate] = useState(() => localDateKey(new Date()));
   const reachedTarget = context.learners.filter(
     (learner) =>
       (context.weeklyCounts[learner.id] ?? 0) >= context.weeklyTarget
@@ -513,73 +513,6 @@ function FocusModal({
   const progress = possibleProgress
     ? Math.round((totalProgress / possibleProgress) * 100)
     : 0;
-  const dailyFocus = useMemo(() => {
-    const preferredPattern =
-      /math|number|count|quantity|pattern|shape|space|measure|sort|classif|position|communication|language|literacy|phon|reading|writing|vocabulary|story|listen|social|emotion|relationship|collaborat|self.?regulat|physical|motor|movement|balance|coordination/i;
-    const grouped = new Map<string, FocusItem[]>();
-
-    for (const item of context.focusItems) {
-      const key = `${item.area}|${item.frameworkStatement}`;
-      grouped.set(key, [...(grouped.get(key) ?? []), item]);
-    }
-
-    const groups = [...grouped.values()].sort(
-      (first, second) =>
-        second.length - first.length ||
-        first[0].guidanceId.localeCompare(second[0].guidanceId)
-    );
-    const preferredGroups = groups.filter((group) =>
-      preferredPattern.test(`${group[0].area} ${group[0].frameworkStatement}`)
-    );
-    const candidates = preferredGroups.length ? preferredGroups : groups;
-    const group = candidates.length
-      ? candidates[focusDayNumber % candidates.length]
-      : null;
-    const representative = group?.[0] ?? null;
-
-    if (!representative) return null;
-
-    const guidance = createFallbackFocusGuidance({
-      id: `shared:${representative.guidanceId}`,
-      kind: "Observe",
-      area: representative.area,
-      frameworkStatement: representative.frameworkStatement,
-      progressionLabel: representative.progressionLabel,
-      descriptor: representative.lookFor,
-      savedNextStep: representative.prompt,
-    });
-    const suggestion =
-      guidance.suggestions[focusDayNumber % guidance.suggestions.length];
-    const relatedLearners = context.focusItems
-      .filter((item) => item.area === representative.area)
-      .filter(
-        (item, index, all) =>
-          all.findIndex((candidate) => candidate.learnerId === item.learnerId) ===
-          index
-      )
-      .slice(0, 3);
-
-    return {
-      representative,
-      relatedLearners:
-        relatedLearners.length > 0
-          ? relatedLearners
-          : context.focusItems.slice(0, 3),
-      suggestion,
-      learningAim: guidance.friendlyGoal,
-      support:
-        context.focusItems.find(
-          (item) => item.area === representative.area && item.kind === "Support"
-        )?.prompt ??
-        "Model the first step, offer one clear visual or verbal cue, then pause so learners can take over.",
-      stretch:
-        context.focusItems.find(
-          (item) => item.area === representative.area && item.kind === "Stretch"
-        )?.prompt ??
-        "Invite learners to explain their thinking or apply the same learning in a new context.",
-    };
-  }, [context.focusItems, focusDayNumber]);
-
   return (
     <ModalShell
       title="Today’s Focus"
@@ -611,150 +544,13 @@ function FocusModal({
           </div>
         </section>
 
-        {dailyFocus && (
-          <section className="mt-5 overflow-hidden rounded-3xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-cyan-50">
-            <div className="p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-800">
-                  Whole-class daily focus
-                </span>
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm">
-                  3–5 minutes
-                </span>
-              </div>
-
-              <div className="mt-3 rounded-2xl bg-white/70 px-4 py-3">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                  This week’s learning thread
-                </p>
-                <p className="mt-1 text-sm font-semibold text-slate-800">
-                  {dailyFocus.representative.area}
-                  <span className="font-normal text-slate-500"> · </span>
-                  {dailyFocus.representative.frameworkStatement}
-                </p>
-              </div>
-
-              <div className="mt-3 rounded-2xl border border-white bg-white p-4 shadow-sm sm:p-5">
-                <p className="text-xs font-bold uppercase tracking-wide text-indigo-700">
-                  Today’s quick whole-class activity
-                </p>
-                <h3 className="mt-1 text-lg font-bold text-slate-900">
-                  {dailyFocus.suggestion.title}
-                </h3>
-                <p className="mt-1.5 text-sm leading-5 text-slate-700">
-                  <span className="font-bold text-indigo-700">Learning aim: </span>
-                  {dailyFocus.learningAim}
-                </p>
-
-                <div className="mt-3 rounded-xl bg-indigo-50 px-3 py-2.5">
-                  <p className="text-xs font-bold uppercase tracking-wide text-indigo-700">
-                    You need
-                  </p>
-                  <p className="mt-1 text-sm leading-5 text-slate-700">
-                    Familiar classroom materials already within reach; no special preparation is needed.
-                  </p>
-                </div>
-
-                <p className="mt-4 text-xs font-bold uppercase tracking-wide text-slate-500">
-                  What to do
-                </p>
-                <ol className="mt-2 space-y-2">
-                  {[
-                    dailyFocus.suggestion.setup,
-                    "Let several children try or respond together so the activity stays brief and active.",
-                    "Name the skill in one sentence, then return to the day’s routine.",
-                  ].map((step, index) => (
-                    <li
-                      key={step}
-                      className="flex gap-3 text-sm leading-5 text-slate-700"
-                    >
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[11px] font-bold text-indigo-700">
-                        {index + 1}
-                      </span>
-                      <span>{step}</span>
-                    </li>
-                  ))}
-                </ol>
-
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                      You could ask
-                    </p>
-                    <div className="mt-2 space-y-1.5">
-                      {dailyFocus.suggestion.questions.map((question) => (
-                        <p
-                          key={question}
-                          className="text-sm font-medium leading-5 text-slate-800"
-                        >
-                          “{question}”
-                        </p>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-blue-50 p-3">
-                    <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                      What to notice
-                    </p>
-                    <p className="mt-1 text-sm leading-5 text-slate-700">
-                      {dailyFocus.suggestion.notice}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-cyan-50 px-4 py-3">
-                <span className="text-xs font-bold uppercase tracking-wide text-cyan-800">
-                  Notice particularly
-                </span>
-                {dailyFocus.relatedLearners.map((learner) => (
-                  <span
-                    key={learner.learnerId}
-                    className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-800"
-                  >
-                    {learner.learnerName}
-                  </span>
-                ))}
-              </div>
-
-              <details className="mt-3 rounded-2xl border border-slate-200 bg-white/70 px-4 py-3">
-                <summary className="cursor-pointer text-sm font-semibold text-slate-700">
-                  Support and stretch
-                </summary>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl bg-amber-50 p-3">
-                    <p className="text-xs font-bold uppercase tracking-wide text-amber-800">
-                      Support
-                    </p>
-                    <p className="mt-1 text-sm leading-5 text-slate-700">
-                      {dailyFocus.support}
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-purple-50 p-3">
-                    <p className="text-xs font-bold uppercase tracking-wide text-purple-800">
-                      Stretch
-                    </p>
-                    <p className="mt-1 text-sm leading-5 text-slate-700">
-                      {dailyFocus.stretch}
-                    </p>
-                  </div>
-                </div>
-              </details>
-
-              <details className="mt-2 px-1 py-2">
-                <summary className="cursor-pointer text-xs font-semibold text-slate-500">
-                  Why OASIS chose this
-                </summary>
-                <p className="mt-2 rounded-xl bg-white/80 p-3 text-xs leading-5 text-slate-600">
-                  This short opportunity comes from the active framework and the class’s saved evidence. It is an invitation to practise and notice together, not a judgement about what children cannot do.
-                </p>
-              </details>
-
-              {evidenceChoiceId === "whole-class" ? <div className="mt-2 rounded-2xl border border-slate-200 bg-white p-4">
+        <WholeClassDailyFocus date={wholeClassDate}>
+          {(focus) => context.learners.length > 0 && (
+              evidenceChoiceId === "whole-class" ? <div className="mt-2 rounded-2xl border border-slate-200 bg-white p-4">
                 <p className="text-sm font-semibold text-slate-800">What would you like to record?</p>
                 <p className="mt-1 text-xs text-slate-500">Select the children involved in a group observation, or choose one learner for a private teacher note.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button ref={evidenceChoiceFirstActionRef} type="button" onClick={(event) => onAddObservation(dailyFocus.relatedLearners.map((learner) => learner.learnerId), event.currentTarget)} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Journal / group observation</button>
+                  <button ref={evidenceChoiceFirstActionRef} type="button" onClick={(event) => onAddObservation(focus.relatedLearners.map((learner) => learner.id), event.currentTarget)} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Journal / group observation</button>
                   <button type="button" onClick={(event) => onAddGroupTeacherNote(event.currentTarget)} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Quick teacher note</button>
                   <button type="button" onClick={() => { restoreWholeClassEvidenceFocus.current = true; setEvidenceChoiceId(null); }} className="px-3 py-2 text-sm font-semibold text-slate-500">Cancel</button>
                 </div>
@@ -765,10 +561,9 @@ function FocusModal({
                 className="mt-2 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 sm:w-auto"
               >
                 Record evidence
-              </button>}
-            </div>
-          </section>
-        )}
+              </button>
+          )}
+        </WholeClassDailyFocus>
 
         {context.focusItems.length ? (
           <>

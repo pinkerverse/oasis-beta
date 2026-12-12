@@ -1,5 +1,9 @@
 import type { FrameworkDefinition } from "@/lib/framework";
 import { loadPlanningFramework } from "@/lib/planning-server";
+import { mondayOf, parsePlan } from "@/lib/planning";
+import { selectWholeClassFocus } from "@/lib/whole-class-focus";
+import { generateWholeClassActivity } from "@/lib/whole-class-activity-generator";
+import { getLearnerInitials } from "@/lib/learner-privacy";
 import {
   getCurrentWorkspaceContext,
   isSchoolAdmin,
@@ -272,7 +276,7 @@ function createFocusItems({
     .slice(0, 8);
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const context = await getCurrentWorkspaceContext();
 
   if (!context) {
@@ -280,6 +284,16 @@ export async function GET() {
       { error: "Sign in to your class to use classroom actions." },
       { status: 401 }
     );
+  }
+
+  const focusDate = new URL(request.url).searchParams.get("wholeClassDate");
+  let planWeek: string | null = null;
+  if (focusDate !== null) {
+    try {
+      planWeek = mondayOf(focusDate);
+    } catch {
+      return Response.json({ error: "Choose a valid date for Whole-class Daily Focus." }, { status: 400 });
+    }
   }
 
   try {
@@ -309,7 +323,7 @@ export async function GET() {
         )
       : observationQuery.eq("workspace_id", context.workspaceId);
 
-    const [learnerResult, observationResult, noteResult, settingsResult] =
+    const [learnerResult, observationResult, noteResult, settingsResult, planResult] =
       await Promise.all([
         learnerQuery.order("first_name"),
         observationQuery
@@ -327,6 +341,11 @@ export async function GET() {
           .select("status_labels, expectation_mode, expected_observations_per_learner_per_week")
           .eq("school_id", context.schoolId)
           .maybeSingle(),
+        planWeek ? db.from("weekly_plans").select("document")
+          .eq("school_id", context.schoolId)
+          .eq("workspace_id", context.workspaceId)
+          .eq("week_start", planWeek)
+          .maybeSingle() : null,
       ]);
 
     if (learnerResult.error || observationResult.error || noteResult.error) {
@@ -368,6 +387,41 @@ export async function GET() {
         directObservation: false,
       })),
     ];
+    if (focusDate !== null) {
+      let savedPlan = null;
+      let planUnavailable = Boolean(planResult?.error);
+      if (planResult?.data?.document) {
+        try {
+          savedPlan = parsePlan(planResult.data.document);
+        } catch {
+          planUnavailable = true;
+        }
+      }
+      const referenceDate = new Date(`${focusDate}T12:00:00`);
+      const selection = selectWholeClassFocus({
+        date: focusDate,
+        framework: frameworkRecord.definition,
+        frameworkId: frameworkRecord.id,
+        learners: learners.map((learner) => ({
+          id: learner.id,
+          name: getLearnerInitials(learner),
+          stageId: resolveLearnerDevelopmentContext({
+            className: learner.className,
+            dateOfBirth: learner.dateOfBirth,
+            framework: frameworkRecord.definition,
+            referenceDate,
+          }).expectationStage?.id,
+        })),
+        evidence,
+        savedPlan,
+        planUnavailable,
+      });
+      const activity = selection && (selection.activity ??
+        await generateWholeClassActivity(selection.area, selection.objective));
+      return Response.json({
+        wholeClassFocus: activity ? { ...selection, activity } : null,
+      }, { headers: { "Cache-Control": "private, no-store" } });
+    }
     const configuredLabels = Array.isArray(settingsResult.data?.status_labels)
       ? settingsResult.data.status_labels.filter(
           (label): label is string => typeof label === "string" && Boolean(label.trim())

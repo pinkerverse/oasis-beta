@@ -30,9 +30,9 @@ function PlanningIcon() {
   </svg>;
 }
 
-export default function WeeklyPlanner() {
-  const [week, setWeek] = useState(localWeek);
-  const [plan, setPlan] = useState<WeeklyPlan>(() => ({ week: localWeek(), notes: "", entries: [] }));
+export default function WeeklyPlanner({ initialWeek }: { initialWeek?: string }) {
+  const [week, setWeek] = useState(() => initialWeek ?? localWeek());
+  const [plan, setPlan] = useState<WeeklyPlan>(() => ({ week: initialWeek ?? localWeek(), notes: "", entries: [] }));
   const [context, setContext] = useState<PlanningContext | null>(null);
   const [contextError, setContextError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -170,6 +170,7 @@ export default function WeeklyPlanner() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       setRevision(data.revision);
+      window.dispatchEvent(new Event("oasis:weekly-plan-saved"));
       if (version === editVersion.current) { setDirty(false); setNotice("Saved to your class."); }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "The plan could not be saved."); }
     finally { setSaving(false); }
