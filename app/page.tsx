@@ -18,6 +18,7 @@ import MidYearReportHelperModal from "@/app/components/MidYearReportHelperModal"
 import GenericSchoolReportModal from "@/app/components/GenericSchoolReportModal";
 import DocumentUploader from "@/app/documents/DocumentUploader";
 import DialogCloseButton from "@/app/components/DialogCloseButton";
+import { actionError, actionSuccess, primaryAction, secondaryAction } from "@/app/components/dialog-action-styles";
 import useModalFocus from "@/app/components/useModalFocus";
 import SchoolReportFormatsModal from "@/app/components/SchoolReportFormatsModal";
 import TeacherNoteModal from "@/app/components/TeacherNoteModal";
@@ -2106,6 +2107,22 @@ const [accountSaving, setAccountSaving] = useState(false);
 const [newPassword, setNewPassword] = useState("");
 const [confirmPassword, setConfirmPassword] = useState("");
 const [passwordSaving, setPasswordSaving] = useState(false);
+
+const settingsBusy = settingsSaving || accountSaving || passwordSaving;
+function requestSettingsClose() {
+  if (settingsBusy) return false;
+  const savedExpectation = schoolAssessmentSettings?.expectation_mode === "end_of_year_threshold"
+    ? "end_of_year_threshold"
+    : "developmental_trajectory";
+  const hasEdits = accountEmailDraft.trim() !== accountEmail || accountNameDraft.trim() !== accountName ||
+    Boolean(newPassword || confirmPassword) || settingsWeeklyTarget !== weeklyObservationTarget ||
+    settingsExpectationMode !== savedExpectation || settingsStatusLabels.length !== assessmentStatusLabels.length ||
+    settingsStatusLabels.some((label, index) => label !== assessmentStatusLabels[index]);
+  if (hasEdits && !window.confirm("Close Settings and discard unsaved changes?")) return false;
+  setShowSettings(false);
+  return true;
+}
+const settingsFocusRef = useModalFocus(showSettings, requestSettingsClose);
 
 const loadAccount = useCallback(async () => {
   const supabase = createBrowserSupabaseClient();
@@ -12637,8 +12654,9 @@ onClick={() => {
 )}
 
 {showSettings && (
-  <div onPointerDown={(event) => closeModalOnBackdropPress(event, () => setShowSettings(false))} className="oasis-modal-backdrop fixed inset-0 z-[60] flex justify-center bg-black/30 p-3 backdrop-blur-sm sm:p-4">
+  <div onPointerDown={(event) => closeModalOnBackdropPress(event, requestSettingsClose)} className="oasis-modal-backdrop fixed inset-0 z-[60] flex justify-center bg-black/30 p-3 backdrop-blur-sm sm:p-4">
     <div
+      ref={settingsFocusRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-title"
@@ -12654,14 +12672,7 @@ onClick={() => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowSettings(false)}
-          className="text-xl text-slate-400 hover:text-slate-900"
-          aria-label="Close settings"
-        >
-          ✕
-        </button>
+        <DialogCloseButton label="Close settings" onClose={requestSettingsClose} busy={settingsBusy} />
       </div>
 
       <section className="mt-6 rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 to-cyan-50/40 p-5">
@@ -12684,7 +12695,7 @@ onClick={() => {
               <button
                 type="button"
                 onClick={() => {
-                  setShowSettings(false);
+                  if (!requestSettingsClose()) return;
                   router.push("/settings/academic-year");
                 }}
                 className="group flex min-h-36 flex-col rounded-2xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/70 p-4 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg"
@@ -12710,7 +12721,7 @@ onClick={() => {
               <button
                 type="button"
                 onClick={() => {
-                  setShowSettings(false);
+                  if (!requestSettingsClose()) return;
                   setShowFrameworkModal(true);
                   void loadSavedFrameworks();
                 }}
@@ -12738,7 +12749,7 @@ onClick={() => {
               <button
                 type="button"
                 onClick={() => {
-                  setShowSettings(false);
+                  if (!requestSettingsClose()) return;
                   router.push("/settings/team");
                 }}
                 className="group flex min-h-36 flex-col rounded-2xl border border-cyan-100 bg-gradient-to-br from-white to-cyan-50/80 p-4 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-lg"
@@ -12767,7 +12778,7 @@ onClick={() => {
           <button
             type="button"
             onClick={() => {
-              setShowSettings(false);
+              if (!requestSettingsClose()) return;
               setShowBaselineModal(true);
             }}
             className="group flex min-h-36 flex-col rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50/70 p-4 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg"
@@ -12796,7 +12807,7 @@ onClick={() => {
           <button
             type="button"
             onClick={() => {
-              setShowSettings(false);
+              if (!requestSettingsClose()) return;
               router.push("/oasis-admin/beta-access");
             }}
             className="group mt-3 flex w-full items-center justify-between gap-4 rounded-2xl border border-indigo-200 bg-gradient-to-r from-cyan-50 to-indigo-50 px-5 py-4 text-left shadow-sm transition hover:border-indigo-300 hover:shadow-md"
@@ -12865,10 +12876,10 @@ onClick={() => {
             type="button"
             onClick={() => void saveAccount()}
             disabled={
-              accountSaving ||
+              settingsBusy ||
               !accountEmailDraft.trim()
             }
-            className="mt-4 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+            className={`mt-4 ${primaryAction}`}
           >
             {accountSaving ? "Saving…" : "Save profile"}
           </button>
@@ -12951,11 +12962,11 @@ onClick={() => {
               type="button"
               onClick={() => void changePassword()}
               disabled={
-                passwordSaving ||
+                settingsBusy ||
                 !newPassword ||
                 !confirmPassword
               }
-              className="mt-4 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className={`mt-4 ${secondaryAction}`}
             >
               {passwordSaving
                 ? "Changing…"
@@ -13080,8 +13091,8 @@ onClick={() => {
           <button
             type="button"
             onClick={() => void saveAssessmentSettings()}
-            disabled={settingsSaving}
-            className="mt-5 w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={settingsBusy}
+            className={`mt-5 w-full ${primaryAction}`}
           >
             {settingsSaving
               ? "Saving…"
@@ -13117,13 +13128,13 @@ onClick={() => {
       </div>
 
       {settingsError && (
-        <p className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+        <p role="alert" className={`mt-5 ${actionError}`}>
           {settingsError}
         </p>
       )}
 
       {settingsMessage && (
-        <p className="mt-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+        <p role="status" className={`mt-5 ${actionSuccess}`}>
           {settingsMessage}
         </p>
       )}

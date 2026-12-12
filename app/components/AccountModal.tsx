@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 
 import AccountSecurity from "@/app/components/AccountSecurity";
+import DialogCloseButton from "@/app/components/DialogCloseButton";
+import { actionError, actionSuccess, primaryAction, secondaryAction } from "@/app/components/dialog-action-styles";
+import useModalFocus from "@/app/components/useModalFocus";
 import { closeModalOnBackdropPress } from "@/lib/modal-backdrop";
 import { createClient as createBrowserSupabaseClient } from "@/lib/supabase/client";
 
@@ -59,21 +62,15 @@ export default function AccountModal({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [onClose]);
+  const saving = profileSaving || passwordSaving;
+  function requestClose() {
+    if (saving) return;
+    const hasEdits = emailDraft.trim() !== accountEmail || nameDraft.trim() !== accountName ||
+      Boolean(newPassword || confirmPassword);
+    if (hasEdits && !window.confirm("Close My account and discard unsaved changes?")) return;
+    onClose();
+  }
+  const focusRef = useModalFocus(true, requestClose);
 
   async function saveProfile() {
     const cleanEmail = emailDraft.trim();
@@ -158,9 +155,10 @@ export default function AccountModal({
   return createPortal(
     <div
       className="oasis-modal-backdrop fixed inset-0 z-[100] flex justify-center bg-black/30 p-3 backdrop-blur-sm sm:p-4"
-      onPointerDown={(event) => closeModalOnBackdropPress(event, onClose)}
+      onPointerDown={(event) => closeModalOnBackdropPress(event, requestClose)}
     >
       <div
+        ref={focusRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="shared-account-title"
@@ -182,14 +180,7 @@ export default function AccountModal({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-900"
-            aria-label="Close account"
-          >
-            ✕
-          </button>
+          <DialogCloseButton label="Close account" onClose={requestClose} busy={saving} />
         </div>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -291,8 +282,8 @@ export default function AccountModal({
             <button
               type="button"
               onClick={() => void saveProfile()}
-              disabled={profileSaving || !emailDraft.trim()}
-              className="mt-4 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={saving || !emailDraft.trim()}
+              className={`mt-4 ${primaryAction}`}
             >
               {profileSaving ? "Saving…" : "Save profile"}
             </button>
@@ -338,8 +329,8 @@ export default function AccountModal({
             <button
               type="button"
               onClick={() => void changePassword()}
-              disabled={passwordSaving || !newPassword || !confirmPassword}
-              className="mt-4 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={saving || !newPassword || !confirmPassword}
+              className={`mt-4 ${secondaryAction}`}
             >
               {passwordSaving ? "Changing…" : "Change password"}
             </button>
@@ -353,12 +344,12 @@ export default function AccountModal({
         </div>
 
         {error && (
-          <p className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          <p role="alert" className={`mt-5 ${actionError}`}>
             {error}
           </p>
         )}
         {message && (
-          <p className="mt-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+          <p role="status" className={`mt-5 ${actionSuccess}`}>
             {message}
           </p>
         )}

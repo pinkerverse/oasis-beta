@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import OasisHeader from "@/app/components/OasisHeader";
+import DialogCloseButton from "@/app/components/DialogCloseButton";
+import { actionError, actionSuccess, primaryAction, secondaryAction as button } from "@/app/components/dialog-action-styles";
+import useModalFocus from "@/app/components/useModalFocus";
 import { canRecoverDocument, emptyDocumentSection, DOCUMENT_ACCEPT, DOCUMENT_KINDS, DOCUMENT_KIND_LABELS, MAX_DOCUMENT_ITEMS_PER_SECTION, validateDocumentFile, validateDocumentSections, type DocumentImport, type DocumentSection, type ImportLearner } from "@/lib/document-import";
 import { closeModalOnBackdropPress } from "@/lib/modal-backdrop";
 
-const button = "rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-cyan-600 disabled:cursor-not-allowed disabled:opacity-50";
 const input = "w-full min-w-0 rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-800 focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-100";
 type History = Omit<DocumentImport, "source_text" | "sections"> & { learner_ids: string[] };
 type PrivacyDraft = { filename: string; sourceText: string; error: string; learnerId: string };
@@ -30,6 +32,9 @@ export default function DocumentUploader({ modal = false, initialLearnerId = "",
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [loadError, setLoadError] = useState("");
+  const [failedUpload, setFailedUpload] = useState<{ files: File[]; learnerId: string } | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -40,9 +45,18 @@ export default function DocumentUploader({ modal = false, initialLearnerId = "",
   const [selectedLearnerId, setSelectedLearnerId] = useState(initialLearnerId);
   const [expandedSections, setExpandedSections] = useState<Set<number>>(() => new Set());
   const fileInput = useRef<HTMLInputElement>(null);
+  const documentsHeading = useRef<HTMLHeadingElement>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const inFlight = useRef(false);
-  const dirty = current?.status === "draft" || privacyDrafts.length > 0;
+  const dirty = privacyDrafts.length > 0 || Boolean(failedUpload) || (current?.status === "draft" &&
+    (sections !== current.sections || confirmed || frameworkReviewMode || frameworkReviewConfirmed));
+
+  function requestClose() {
+    if (inFlight.current) return;
+    if (dirty && !window.confirm("Close document upload and discard unsaved edits? Saved documents will still be available.")) return;
+    onClose?.();
+  }
+  const focusRef = useModalFocus<HTMLElement>(modal, requestClose);
 
   async function refresh() {
     const response = await fetch("/api/document-imports", { cache: "no-store" });
@@ -61,9 +75,9 @@ export default function DocumentUploader({ modal = false, initialLearnerId = "",
       const body = await responseBody(response);
       if (!response.ok) throw new Error(body.error);
       if (active) { setLearners(body.learners); setDocuments(body.documents); }
-    }).catch((e) => { if (active) setError(e.message); }).finally(() => { if (active) setLoading(false); });
+    }).catch((e) => { if (active) setLoadError(e.message); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [loadAttempt]);
   useEffect(() => {
     if (!dirty) return;
     const guard = (event: BeforeUnloadEvent) => { event.preventDefault(); };
@@ -143,24 +157,39 @@ export default function DocumentUploader({ modal = false, initialLearnerId = "",
     finally { setBusy(""); inFlight.current = false; }
   }
 
-  async function upload(files: File[]) {
+  async function upload(files: File[], learnerId = selectedLearnerId) {
     if (inFlight.current || !files.length) return;
-    if (!selectedLearnerId) { setError("Choose the learner this document belongs to before uploading it."); return; }
+    if (!learnerId) { setError("Choose the learner this document belongs to before uploading it."); return; }
     if (files.length > 10) { setError("Drop up to 10 documents at a time."); return; }
+    if (modal) focusRef.current?.focus({ preventScroll: true });
     inFlight.current = true; setError(""); setNotice("");
     const messages: string[] = [];
+    const failures: string[] = [];
+    const retryFiles: File[] = [];
     try {
       for (const [index, file] of files.entries()) {
         setBusy(`Reading ${index + 1} of ${files.length}: ${file.name}`);
         try {
           validateDocumentFile(file.name, file.size);
-          const form = new FormData(); form.append("file", file); form.append("learnerId", selectedLearnerId);
-          messages.push(await read(await fetch("/api/document-imports/preview", { method: "POST", body: form }), file.name, selectedLearnerId));
-        } catch (e) { messages.push(`${file.name}: ${e instanceof Error ? e.message : "Could not read this file."}`); }
+        } catch (e) {
+          failures.push(`${file.name}: ${e instanceof Error ? e.message : "Choose a supported file."}`);
+          continue;
+        }
+        try {
+          const form = new FormData(); form.append("file", file); form.append("learnerId", learnerId);
+          messages.push(await read(await fetch("/api/document-imports/preview", { method: "POST", body: form }), file.name, learnerId));
+        } catch (e) {
+          retryFiles.push(file);
+          failures.push(`${file.name}: ${e instanceof Error ? e.message : "Could not read this file."}`);
+        }
         setNotice(messages.join("\n"));
       }
+      setFailedUpload(retryFiles.length ? { files: retryFiles, learnerId } : null);
+      setError(failures.join("\n"));
       await refresh();
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not refresh documents."); }
+    } catch {
+      setError([...failures, "Could not refresh Your documents. Reopen the uploader to refresh the list."].join("\n"));
+    }
     finally { setBusy(""); inFlight.current = false; if (fileInput.current) fileInput.current.value = ""; }
   }
 
@@ -311,16 +340,16 @@ export default function DocumentUploader({ modal = false, initialLearnerId = "",
     const learner = learners.find((item) => item.id === section.learnerId);
     return learner?.label || (section.sourceLabel === "Unidentified learner" ? "Learner not matched yet" : section.sourceLabel);
   }
-  return <div onPointerDown={modal ? (event) => closeModalOnBackdropPress(event, () => onClose?.()) : undefined} className={modal ? "oasis-modal-backdrop fixed inset-0 z-[70] flex justify-center bg-black/30 p-3 text-slate-900 backdrop-blur-sm sm:p-6" : "min-h-screen bg-slate-50 text-slate-900"}>
+  return <div onPointerDown={modal ? (event) => closeModalOnBackdropPress(event, requestClose) : undefined} className={modal ? "oasis-modal-backdrop fixed inset-0 z-[70] flex justify-center bg-black/30 p-3 text-slate-900 backdrop-blur-sm sm:p-6" : "min-h-screen bg-slate-50 text-slate-900"}>
     {!modal && <OasisHeader />}
-    <main role={modal ? "dialog" : undefined} aria-modal={modal ? "true" : undefined} aria-labelledby={modal ? "document-upload-title" : undefined} className={modal ? "oasis-modal-surface w-full max-w-6xl space-y-6 rounded-3xl bg-white p-5 shadow-2xl [overflow-wrap:anywhere] sm:p-8" : "mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 [overflow-wrap:anywhere]"}>
+    <main ref={focusRef} role={modal ? "dialog" : undefined} aria-modal={modal ? "true" : undefined} aria-labelledby={modal ? "document-upload-title" : undefined} className={modal ? "oasis-modal-surface w-full min-w-0 max-w-6xl space-y-6 rounded-3xl bg-white p-5 shadow-2xl [overflow-wrap:anywhere] sm:p-8" : "mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 [overflow-wrap:anywhere]"}>
       {modal && <div className="oasis-modal-header flex items-start justify-between gap-4 max-sm:-mx-5 max-sm:-mt-5 max-sm:border-b max-sm:border-slate-200 max-sm:bg-white max-sm:px-5 max-sm:py-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-cyan-700">Private classroom context</p>
           <h1 id="document-upload-title" className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">Upload documents</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500">Choose the learner first, then add a completed report, longer teacher summary or other useful learner data. OASIS prepares it for your review before anything is added.</p>
         </div>
-        <button type="button" onClick={onClose} className="rounded-xl px-3 py-2 text-xl text-slate-400 hover:bg-slate-100 hover:text-slate-900" aria-label="Close document uploader">✕</button>
+        <DialogCloseButton label="Close document uploader" onClose={requestClose} busy={Boolean(busy)} />
       </div>}
 
       <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
@@ -348,15 +377,19 @@ export default function DocumentUploader({ modal = false, initialLearnerId = "",
             className={`rounded-2xl border-2 border-dashed p-8 text-center ${dragging ? "border-cyan-500 bg-cyan-50" : "border-slate-300 bg-slate-50"}`}>
             <p className="text-lg font-semibold">Drop your documents here</p>
             <p className="my-3 text-sm text-slate-500">Word (.docx), text-based PDF, CSV, or TXT · up to 4 MB each</p>
-            <input ref={fileInput} type="file" accept={DOCUMENT_ACCEPT} multiple className="sr-only" aria-label="Choose learner documents" disabled={Boolean(busy) || loading || !selectedLearnerId} onChange={(event) => void upload(Array.from(event.target.files ?? []))} />
-            <button type="button" className={button} disabled={Boolean(busy) || loading || !selectedLearnerId} onClick={() => fileInput.current?.click()}>{selectedLearnerId ? "Choose documents" : "Choose a learner first"}</button>
+            <input ref={fileInput} type="file" accept={DOCUMENT_ACCEPT} multiple tabIndex={-1} className="sr-only" aria-label="Choose learner documents" disabled={Boolean(busy) || loading || !selectedLearnerId} onChange={(event) => void upload(Array.from(event.target.files ?? []))} />
+            <button type="button" className={primaryAction} disabled={Boolean(busy) || loading || !selectedLearnerId} onClick={() => fileInput.current?.click()}>{selectedLearnerId ? "Choose documents" : "Choose a learner first"}</button>
           </div>
           <p className="mt-4 text-xs leading-5 text-slate-500">Teacher-only. Readable text is processed by OASIS’s AI service (OpenAI); known learner names are replaced with initials first. Keep medical, safeguarding, and family contact details out of uploads. The reviewed source text is retained privately; original files stay on your device. Nothing is sent to parents or another platform.</p>
         </div>
       </section>
       {busy && <p role="status" className="rounded-xl bg-cyan-50 p-4 text-sm text-cyan-800">{busy}</p>}
-      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
-      {notice && <p role="status" className="whitespace-pre-wrap rounded-xl border border-slate-200 bg-white p-4 text-sm leading-6">{notice}</p>}
+      {error && <p role="alert" className={`whitespace-pre-wrap ${actionError}`}>{error}</p>}
+      {failedUpload && <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className={button} disabled={Boolean(busy)} onClick={() => void upload(failedUpload.files, failedUpload.learnerId)}>Retry failed documents</button>
+        <p className="text-sm text-slate-600">You can retry the files that did not finish or choose a different file.</p>
+      </div>}
+      {notice && <p role="status" className={`whitespace-pre-wrap leading-6 ${actionSuccess}`}>{notice}</p>}
 
       {privacyDrafts.map((draft, index) => <section key={`${draft.filename}-${index}`} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6">
         <h2 className="text-lg font-bold">Privacy check · {draft.filename}</h2><p className="text-sm leading-6 text-slate-600">{draft.error} No text has been sent to AI yet. Replace unknown children’s names with initials here; you can match them to the correct learner afterward.</p>
@@ -365,10 +398,18 @@ export default function DocumentUploader({ modal = false, initialLearnerId = "",
       </section>)}
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-4"><h2 className="text-xl font-bold">Your documents</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-4"><h2 ref={documentsHeading} tabIndex={-1} className="text-xl font-bold">Your documents</h2>
           <label className="text-sm">Learner<select value={filter} onChange={(event) => setFilter(event.target.value)} className={`${input} mt-1`}><option value="">All learners and review drafts</option>{learners.map((learner) => <option key={learner.id} value={learner.id}>{learner.label} · {learner.className}</option>)}</select></label>
         </div>
-        {loading ? <p className="text-sm text-slate-500">Loading documents…</p> : documents.length === 0 ? <p className="text-sm text-slate-500">Your uploaded documents will appear here. Nothing has been added yet.</p> : <ul className="divide-y divide-slate-100">{documents.filter((doc) => !filter || doc.learner_ids.includes(filter)).map((doc) => <li key={doc.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+        {loading ? <p role="status" className="text-sm text-slate-500">Loading documents…</p> : loadError ? <div className="space-y-3">
+          <p role="alert" className={actionError}>Could not load your documents. {loadError}</p>
+          <button type="button" className={button} onClick={() => {
+            documentsHeading.current?.focus({ preventScroll: true });
+            setLoadError("");
+            setLoading(true);
+            setLoadAttempt((attempt) => attempt + 1);
+          }}>Retry loading documents</button>
+        </div> : documents.length === 0 ? <p className="text-sm text-slate-500">Your uploaded documents will appear here. Nothing has been added yet.</p> : <ul className="divide-y divide-slate-100">{documents.filter((doc) => !filter || doc.learner_ids.includes(filter)).map((doc) => <li key={doc.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
           <div className="min-w-0 flex-1"><p className="font-semibold">{doc.filename}</p><p className="mt-1 text-xs text-slate-500">{doc.document_type} · {doc.status === "draft" ? "Needs your review — not yet added" : doc.status === "reading" ? "Reading — no learner changes yet" : doc.status === "failed" ? "Text saved — retry reading or match learners yourself" : `Private context · ${doc.learner_ids.map((id) => learners.find((l) => l.id === id)?.label || "Archived learner").join(", ")}`}</p></div>
           <button className={button} disabled={Boolean(busy)} onClick={() => void open(doc.id).catch((e) => setError(e.message))}>{doc.status === "imported" ? "Review" : doc.status === "draft" ? "Review & match" : doc.status === "failed" ? "Continue review" : "Check status"}</button><button className={button} disabled={Boolean(busy)} onClick={() => void remove(doc.id)}>Remove</button>
         </li>)}</ul>}
@@ -428,10 +469,10 @@ export default function DocumentUploader({ modal = false, initialLearnerId = "",
           {reviewIssue && <p className="text-sm text-slate-600">Before saving: {reviewIssue}</p>}
           <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" className="mt-1" checked={confirmed} disabled={Boolean(busy)} onChange={(event) => setConfirmed(event.target.checked)} /><span>{frameworkReviewMode ? "I checked the learner match, source excerpts, support details, current attainment and future targets." : "I checked the learner matches, source excerpts, support details, and future targets. Add these points as private context."}</span></label>
           {frameworkReviewMode && !frameworkReviewConfirmed && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">{frameworkNextStep} The final button will become available after confirmation.</p>}
-          <button aria-describedby={frameworkReviewMode ? "framework-review-next-step" : undefined} className={`${button} !bg-slate-900 !text-white`} disabled={!canSave} onClick={() => void save()}>{frameworkReviewMode ? "Add confirmed walkthrough to learner records" : "Add to learner records"}</button>
+          <button aria-describedby={frameworkReviewMode ? "framework-review-next-step" : undefined} className={primaryAction} disabled={!canSave} onClick={() => void save()}>{frameworkReviewMode ? "Add confirmed walkthrough to learner records" : "Add to learner records"}</button>
         </div>}
       </section>}
-      {modal && <div className="flex justify-end border-t border-slate-200 pt-5"><button type="button" onClick={onClose} className="rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-700 hover:bg-slate-100">Close</button></div>}
+      {modal && <div className="flex justify-end border-t border-slate-200 pt-5"><button type="button" onClick={requestClose} disabled={Boolean(busy)} className={button}>Close</button></div>}
     </main>
   </div>;
 }

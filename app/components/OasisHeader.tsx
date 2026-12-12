@@ -304,7 +304,7 @@ export default function OasisHeader({
       : "ME";
 
   function runPanelAction(panel: string, callback?: () => void, trigger?: HTMLButtonElement) {
-    if (trigger && isClassActionPanel(panel)) {
+    if (trigger && (isClassActionPanel(panel) || panel === "documents")) {
       const opener = toolsRef.current?.contains(trigger) ? toolsButtonRef.current : trigger;
       opener?.focus({ preventScroll: true });
     }
@@ -324,6 +324,8 @@ export default function OasisHeader({
   }
 
   function openSettings() {
+    const opener = showToolsMenu ? toolsButtonRef.current : profileButtonRef.current;
+    opener?.focus({ preventScroll: true });
     setShowToolsMenu(false);
     setShowProfileMenu(false);
 
@@ -542,7 +544,7 @@ export default function OasisHeader({
               </button>
               {showToolsMenu && <nav id={toolsMenuId} aria-label="Class tools" className="absolute right-0 top-full mt-3 max-h-[min(75dvh,640px)] w-80 max-w-[calc(100vw-5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_12px_40px_-12px_rgba(15,23,42,0.24)]">
                 <div className="px-3 pb-2 pt-2"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-cyan-700">Classroom tools</p></div>
-                <button type="button" aria-label="Upload documents" onClick={() => runPanelAction("documents", onUploadDocuments)} className={toolItemClasses}><ToolMenuContent icon="upload" label="Upload documents" description="Add private learner context" /></button>
+                <button type="button" aria-label="Upload documents" onClick={(event) => runPanelAction("documents", onUploadDocuments, event.currentTarget)} className={toolItemClasses}><ToolMenuContent icon="upload" label="Upload documents" description="Add private learner context" /></button>
                 <div className="mx-3 mb-2 mt-3 border-t border-slate-100 pt-3"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Reports & reflection</p></div>
                 <button type="button" aria-label="PTC Notes" onClick={() => runPanelAction("ptc", onPTCNotes)} disabled={ptcNotesRequiresLearnerSelection && !hasLearnerSelection} className={toolItemClasses}><ToolMenuContent icon="ptc" label="PTC Notes" description={ptcNotesRequiresLearnerSelection && !hasLearnerSelection ? "Select a learner in My Class" : "Prepare conference summaries"} /></button>
                 <button type="button" aria-label="Report Helper" onClick={() => runPanelAction("report", onReportHelper)} className={toolItemClasses}><ToolMenuContent icon="report" label="Report Helper" description="Prepare and export mid-year reports" /></button>

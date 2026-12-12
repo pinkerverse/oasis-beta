@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import DialogCloseButton from "@/app/components/DialogCloseButton";
+import { actionError, actionSuccess, primaryAction, secondaryAction } from "@/app/components/dialog-action-styles";
+import useModalFocus from "@/app/components/useModalFocus";
 
 import {
   frameworkPresetCatalog,
@@ -99,6 +102,13 @@ export default function FrameworkStep({
   const [message, setMessage] =
     useState("");
 
+  function cancelRightsConfirmation() {
+    setRightsConfirmed(false);
+    setPendingRightsAction(null);
+    setShowRightsModal(false);
+  }
+  const rightsFocusRef = useModalFocus(showRightsModal, cancelRightsConfirmation);
+
   useEffect(() => {
     loadFrameworks();
   }, []);
@@ -177,7 +187,8 @@ export default function FrameworkStep({
   }
 
   function requestRightsConfirmation(
-    action: "extract" | "map" | "save"
+    action: "extract" | "map" | "save",
+    opener: HTMLButtonElement
   ) {
     if (rightsConfirmed) {
       if (action === "extract") void extractFramework();
@@ -186,6 +197,7 @@ export default function FrameworkStep({
       return;
     }
 
+    opener.focus({ preventScroll: true });
     setPendingRightsAction(action);
     setShowRightsModal(true);
   }
@@ -818,7 +830,7 @@ export default function FrameworkStep({
                 onClick={() =>
                   fileInputRef.current?.click()
                 }
-                className="mt-4 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700"
+                className={`mt-4 ${secondaryAction}`}
               >
                 Choose file
               </button>
@@ -826,16 +838,17 @@ export default function FrameworkStep({
               {frameworkFile && (
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={(event) =>
                     requestRightsConfirmation(
-                      "extract"
+                      "extract",
+                      event.currentTarget
                     )
                   }
                   disabled={
                     isExtracting ||
                     isMapping
                   }
-                  className="ml-3 mt-4 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+                  className={`mt-4 sm:ml-3 ${primaryAction}`}
                 >
                   {isExtracting ||
                   isMapping
@@ -903,15 +916,15 @@ export default function FrameworkStep({
 
             <button
               type="button"
-              onClick={() =>
-                requestRightsConfirmation("map")
+              onClick={(event) =>
+                requestRightsConfirmation("map", event.currentTarget)
               }
               disabled={
                 isMapping ||
                 frameworkText.trim().length <
                   100
               }
-              className="mt-3 rounded-xl border border-slate-300 px-5 py-3 font-semibold text-slate-700 disabled:opacity-40"
+              className={`mt-3 ${primaryAction}`}
             >
               {isMapping
                 ? "Organising framework…"
@@ -1297,14 +1310,14 @@ export default function FrameworkStep({
 
               <button
                 type="button"
-                onClick={() =>
-                  requestRightsConfirmation("save")
+                onClick={(event) =>
+                  requestRightsConfirmation("save", event.currentTarget)
                 }
                 disabled={
                   isSaving ||
                   !frameworkIsValid()
                 }
-                className="mt-6 rounded-xl bg-slate-900 px-6 py-3 font-semibold text-white disabled:opacity-40"
+                className={`mt-6 ${primaryAction}`}
               >
                 {isSaving
                   ? "Saving & activating…"
@@ -1320,13 +1333,13 @@ export default function FrameworkStep({
       )}
 
       {error && (
-        <p className="mt-5 text-sm font-medium text-red-600">
+        <p role="alert" className={`mt-5 ${actionError}`}>
           {error}
         </p>
       )}
 
       {message && (
-        <p className="mt-5 text-sm font-medium text-emerald-700">
+        <p role="status" className={`mt-5 ${actionSuccess}`}>
           {message}
         </p>
       )}
@@ -1335,7 +1348,7 @@ export default function FrameworkStep({
         <button
           type="button"
           onClick={onBack}
-          className="rounded-xl border border-slate-300 px-5 py-3 font-semibold text-slate-700"
+          className={secondaryAction}
         >
           Back
         </button>
@@ -1344,21 +1357,22 @@ export default function FrameworkStep({
           type="button"
           onClick={onContinue}
           disabled={!activeFramework}
-          className="rounded-xl bg-slate-900 px-6 py-3 font-semibold text-white disabled:opacity-40"
+          className={primaryAction}
         >
           Continue
         </button>
       </div>
 
       {showRightsModal && (
-        <div onPointerDown={(event) => closeModalOnBackdropPress(event, () => setShowRightsModal(false))} className="oasis-modal-backdrop fixed inset-0 z-[70] flex justify-center bg-black/30 p-4 backdrop-blur-sm">
+        <div onPointerDown={(event) => closeModalOnBackdropPress(event, cancelRightsConfirmation)} className="oasis-modal-backdrop fixed inset-0 z-[70] flex justify-center bg-black/30 p-4 backdrop-blur-sm">
           <div
             role="dialog"
             aria-modal="true"
+            ref={rightsFocusRef}
             aria-labelledby="onboarding-framework-rights-title"
-            className="oasis-modal-surface w-full max-w-lg rounded-3xl bg-white p-7 shadow-2xl"
+            className="oasis-modal-surface w-full min-w-0 max-w-lg rounded-3xl bg-white p-5 shadow-2xl sm:p-7"
           >
-            <div className="flex items-start justify-between gap-4">
+            <div className="oasis-modal-header flex items-start justify-between gap-3 max-sm:-mx-5 max-sm:-mt-5 max-sm:border-b max-sm:border-slate-200 max-sm:bg-white max-sm:px-5 max-sm:py-4">
               <div>
                 <h2
                   id="onboarding-framework-rights-title"
@@ -1371,18 +1385,7 @@ export default function FrameworkStep({
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setRightsConfirmed(false);
-                  setPendingRightsAction(null);
-                  setShowRightsModal(false);
-                }}
-                aria-label="Close licence confirmation"
-                className="text-slate-500 hover:text-slate-900"
-              >
-                ✕
-              </button>
+              <DialogCloseButton label="Close licence confirmation" onClose={cancelRightsConfirmation} />
             </div>
 
             <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-5">
@@ -1404,15 +1407,11 @@ export default function FrameworkStep({
               </span>
             </label>
 
-            <div className="mt-7 flex justify-end gap-3 border-t border-slate-200 pt-5">
+            <div className="mt-7 flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-5">
               <button
                 type="button"
-                onClick={() => {
-                  setRightsConfirmed(false);
-                  setPendingRightsAction(null);
-                  setShowRightsModal(false);
-                }}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+                onClick={cancelRightsConfirmation}
+                className={secondaryAction}
               >
                 Cancel
               </button>
@@ -1429,7 +1428,7 @@ export default function FrameworkStep({
                   if (action === "map") void mapFramework();
                   if (action === "save") void saveAndActivate();
                 }}
-                className="rounded-xl bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                className={primaryAction}
               >
                 {pendingRightsAction === "save"
                   ? "Confirm, Save & Activate"

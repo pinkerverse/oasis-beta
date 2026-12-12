@@ -2,12 +2,11 @@
 
 import type { ReactNode } from "react";
 import DialogCloseButton from "@/app/components/DialogCloseButton";
+import { secondaryAction } from "@/app/components/dialog-action-styles";
 import useModalFocus from "@/app/components/useModalFocus";
 import { closeModalOnBackdropPress } from "@/lib/modal-backdrop";
 
-const action = "rounded-xl border px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 disabled:cursor-not-allowed disabled:opacity-50";
-export const reportPrimaryAction = `${action} border-transparent bg-slate-900 text-white hover:bg-slate-700 disabled:hover:bg-slate-900`;
-export const reportSecondaryAction = `${action} border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:hover:bg-white`;
+export { primaryAction as reportPrimaryAction, secondaryAction as reportSecondaryAction } from "@/app/components/dialog-action-styles";
 
 export default function ReportDialog({
   titleId,
@@ -49,7 +48,7 @@ export default function ReportDialog({
         <div className="min-w-0 [overflow-wrap:anywhere] p-5 sm:p-8">
           {children}
           <footer className="mt-6 flex justify-end border-t border-slate-200 pt-5">
-            <button type="button" className={reportSecondaryAction} onClick={onClose}>Close</button>
+            <button type="button" className={secondaryAction} onClick={onClose}>Close</button>
           </footer>
         </div>
       </section>
