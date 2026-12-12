@@ -434,7 +434,7 @@ export async function POST(request: Request) {
     const reportPrompt = `
 You are an experienced Pre-K teacher writing an ASB mid-year narrative report for learner ${learnerInitials}.
 
-Write a warm, precise report that sounds like a teacher who knows the learner well. Use only the supplied evidence. Use ${learnerInitials} and they/their; never infer a full name or gender.
+Use only the supplied evidence. Refer to the learner as ${learnerInitials} or with neutral pronouns. Never infer a full name or gender.
 
 LEARNER DEVELOPMENT CONTEXT
 ${learnerDevelopmentPrompt(developmentContext)}
@@ -444,7 +444,7 @@ ${EARLY_YEARS_REPORT_WRITING_PROMPT}
 
 ${EARLY_YEARS_REPORT_NARRATIVE_STYLE_PROMPT}
 
-${reportFrameworkBridgePrompt(null)}
+${reportFrameworkBridgePrompt(frameworkRecord.definition)}
 
 FIXED REPORT STRUCTURE
 1. INTRODUCTION: one paragraph about the whole learner: their sense of belonging and adjustment to classroom life, learning disposition, relationships, self-management, organization, and social-emotional development. Begin with ${learnerInitials} as a person and learner, not with an academic skill or favorite activity.
@@ -462,8 +462,6 @@ WORD CONTRACT
 
 VOICE AND ACCURACY
 - Use American English throughout.
-- Follow the supplied sample's qualities without copying its sentences: warm, specific, chronological enough to show growth, rich in concrete classroom examples, and clear to families.
-- Vary sentence openings naturally. Use contextual openings such as During group time, When exploring materials, or In our classroom only when that context is documented.
 - The first sentence must describe the learner's disposition, settling, social presence, or attitude to learning before moving into academics.
 - Avoid generic adjective lists. Make the report recognizably about this learner.
 - Do not exaggerate independence, consistency, leadership, mastery, or attainment. Preserve phrases such as with support, with a reminder, sometimes, beginning to, or consistently when the evidence requires them.

@@ -208,10 +208,13 @@ export async function POST(request: Request) {
 
     let report = null;
     let qualityFeedback = "";
-    const narrativeStylePrompt =
-      reportKind === "ptc" ? "" : EARLY_YEARS_REPORT_NARRATIVE_STYLE_PROMPT;
+    const narrativeStylePrompt = template.profile.sections.some(
+      (section) => section.format === "narrative" || section.format === "mixed"
+    )
+      ? `Apply the following voice guidance to narrative text within the school's section format. Keep bullet sections concise.\n${EARLY_YEARS_REPORT_NARRATIVE_STYLE_PROMPT}`
+      : "";
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      const prompt = `You are an experienced early-years educator writing a ${reportKind} draft for learner ${learnerInitials}. Use only the supplied learner evidence. Never invent, diagnose, infer family information, or turn support into independence. Use initials only.
+      const prompt = `You are an experienced early-years educator writing a ${reportKind} draft for learner ${learnerInitials}. Use only the supplied learner evidence. Never invent, diagnose, infer family information, or turn support into independence. Refer to the learner by initials or neutral pronouns. Never infer a full name or gender.
 
 ${developmentContext ? `LEARNER DEVELOPMENT CONTEXT\n${learnerDevelopmentPrompt(developmentContext)}\nUse this to keep interpretation and next steps proportionate for the learner's exact age and class placement. Do not lower a demonstrated skill, compare a younger learner with an older mixed-age class expectation, or state age/birth information in the report.\n` : ""}
 

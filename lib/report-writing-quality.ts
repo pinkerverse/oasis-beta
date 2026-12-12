@@ -47,9 +47,11 @@ export const EARLY_YEARS_REPORT_WRITING_PROMPT = `
 OASIS EARLY-YEARS REPORT WRITING STANDARD
 - Follow the active school's required structure, headings, language variant and word limits. This standard improves the writing; it never replaces the school's format.
 - Write a recognisable portrait of this learner, not a list of framework statements. Open a whole-child section with belonging, relationships, learning disposition or approach to classroom life before isolated academic content.
-- Ground important claims in a concrete, documented context: what the learner chose, noticed, said, made, tried, explained or did with others. Select examples; do not catalogue every observation.
+- Choose the moments that could only belong to this learner. Give the reader a concrete detail from the record: the material they chose, the strategy they tried, the change they made, the connection they explained, or how they responded to a peer.
+- Keep the setting, action, result and degree of support tied to the same observation. State what the action shows about learning in ordinary language. Use additional observations to establish a pattern only when they independently support that same claim.
+- Illustration of the writing method only: if a record says a learner moved a heavier object closer to the centre of a balance beam after the first try, write about that adjustment and what it shows about testing an idea. Do not add a prediction, a partner, an explanation or independent success unless the record shows it. Never reuse the illustration as learner evidence or prose.
 - Give each concrete classroom example one clear home in the report. Do not retell, lightly paraphrase or reuse the same activity, quotation, interaction or anecdote in another section. If one observation connects to several areas, place the detailed example in the strongest section and refer only to the broader learning elsewhere.
-- In a unit-of-inquiry paragraph, connect one or two documented moments to the central idea and explain what they reveal. A list of themed activities is not evidence of understanding, and a specialist contribution is not class-teacher evidence unless the school's format explicitly combines them.
+- When the school format includes an inquiry, theme or curriculum section, use its actual focus and connect it to a documented classroom moment. Explain what the learner did that makes the connection meaningful. A list of themed activities is not evidence of understanding, and a specialist contribution is not class-teacher evidence unless the school's format explicitly combines them.
 - Before completing the draft, compare all sections with one another. Remove repeated examples and repeated sentence constructions. The conclusion should bring together the learner's portrait and next direction; it must not replay an anecdote already described above.
 - Translate curriculum and framework language into warm, family-friendly prose. Keep the developmental meaning, but do not copy codes, stars, levels, labels or long descriptors into the report.
 - Preserve developmental accuracy. Keep any documented support, prompt, reminder, frequency, uncertainty or independence. Never turn one successful supported moment into mastery or consistency.
@@ -63,14 +65,17 @@ OASIS EARLY-YEARS REPORT WRITING STANDARD
 `.trim();
 
 /**
- * Report-only voice guidance. PTC notes deliberately keep their own shorter
- * conference-writing contract, while mid-year and end-of-year reports use this
- * fuller narrative standard.
+ * Voice guidance for narrative sections, including school-defined PTC formats
+ * that ask for narrative prose.
  */
 export const EARLY_YEARS_REPORT_NARRATIVE_STYLE_PROMPT = `
 OASIS REPORT NARRATIVE VOICE
 - Write with the warmth of a teacher who knows the learner well, but keep every sentence precise, natural and professionally grammatical. Warmth comes from the specificity of the observation, not sentimental praise.
 - Build strong evidence paragraphs in this order when the evidence allows it: documented context; what the learner said, chose, made or did; what this reveals about learning; and the level of support, development or useful next direction. Do not force all four parts into every paragraph.
+- Give each paragraph a clear thread. Introduce an evidenced strength or pattern, then move quickly to a particular classroom moment. Use a second moment when it adds a genuinely different facet or shows change over time. Blend the learning into the story instead of ending every example with a formula such as "This demonstrates...".
+- Balance the learner's approved identifier, neutral they/them/their pronouns, and natural openings led by an action or classroom context. Use the identifier to establish the subject and again when it helps the reader follow who did what. Avoid a fixed alternation, runs of identical openings, full names and inferred pronouns.
+- Where the school format allows a teacher voice, use "we" or "our" sparingly and naturally for classroom context or continued support. Tie a next step to something the learner is already doing and describe the achievable move in a familiar context. Avoid generic encouragement or a goal with no link to what the family just read.
+- When the format calls for a concluding comment, bring together the learner's distinctive strengths and a proportionate direction. Avoid a roll call of skills or repeating the classroom scenes.
 - Use a learner quotation only when it is supplied verbatim and adds something that a paraphrase would lose. Introduce it naturally and punctuate it correctly.
 - Prefer observable verbs and concrete classroom nouns. Replace vague claims such as "showed confidence" with the action that made the confidence visible.
 - Make each learner sound individual. Vary sentence length and openings across the report, but never manufacture a scene, feeling, motive or relationship for variety.
