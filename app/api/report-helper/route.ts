@@ -19,6 +19,7 @@ import {
   reviewPrivacyText,
 } from "@/lib/privacy-guardrails";
 import {
+  EARLY_YEARS_END_REPORT_EVIDENCE_PROMPT,
   EARLY_YEARS_REPORT_NARRATIVE_STYLE_PROMPT,
   EARLY_YEARS_REPORT_WRITING_PROMPT,
   findReportWritingStyleIssues,
@@ -441,6 +442,8 @@ ${learnerDevelopmentPrompt(developmentContext)}
 Use this to keep interpretation and next steps proportionate for the learner's exact age and class placement. Do not lower or erase a demonstrated skill. Do not compare a younger learner in a mixed-age class with an older learner's expectation. Do not state the learner's age or birth information in the report.
 
 ${EARLY_YEARS_REPORT_WRITING_PROMPT}
+
+${EARLY_YEARS_END_REPORT_EVIDENCE_PROMPT}
 
 ${EARLY_YEARS_REPORT_NARRATIVE_STYLE_PROMPT}
 
