@@ -17,6 +17,8 @@ import AsbPtcNotesModal from "@/app/components/AsbPtcNotesModal";
 import MidYearReportHelperModal from "@/app/components/MidYearReportHelperModal";
 import GenericSchoolReportModal from "@/app/components/GenericSchoolReportModal";
 import DocumentUploader from "@/app/documents/DocumentUploader";
+import DialogCloseButton from "@/app/components/DialogCloseButton";
+import useModalFocus from "@/app/components/useModalFocus";
 import SchoolReportFormatsModal from "@/app/components/SchoolReportFormatsModal";
 import TeacherNoteModal from "@/app/components/TeacherNoteModal";
 import VoiceDictation from "@/app/components/VoiceDictation";
@@ -739,6 +741,7 @@ function handleRemoveManualLearningArea(strand: string) {
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const returnToFocusRef = useRef(false);
+  const focusEvidenceOpenerRef = useRef<HTMLButtonElement>(null);
 const [newLearnerFirstName, setNewLearnerFirstName] = useState("");
 const [newLearnerLastName, setNewLearnerLastName] = useState("");
 const [newLearnerExternalId, setNewLearnerExternalId] = useState("");
@@ -2252,6 +2255,21 @@ function openTodaysFocus() {
   setFocusDay("today");
   setShowTodaysFocus(true);
 }
+
+const observationFocusRef = useModalFocus(
+  showObservationModal,
+  closeObservationComposer,
+  undefined,
+  showTodaysFocus ? focusEvidenceOpenerRef : undefined
+);
+const todaysFocusRef = useModalFocus(showTodaysFocus, closeTodaysFocus);
+const closeFocusEvidenceChoice = () => setFocusEvidenceChoice(null);
+const focusEvidenceChoiceRef = useModalFocus(
+  Boolean(focusEvidenceChoice),
+  closeFocusEvidenceChoice,
+  undefined,
+  focusEvidenceOpenerRef
+);
 
 useEffect(() => {
   setFirstRunFocusVisited(
@@ -7240,6 +7258,7 @@ if (checkingOnboarding) {
 {showObservationModal && (
   <div onPointerDown={(event) => closeModalOnBackdropPress(event, closeObservationComposer)} className="oasis-modal-backdrop fixed inset-0 z-50 flex justify-center bg-black/30 p-3 backdrop-blur-sm sm:p-4">
     <div
+      ref={observationFocusRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-observation-title"
@@ -7255,14 +7274,7 @@ if (checkingOnboarding) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={closeObservationComposer}
-          className="text-xl text-slate-400 hover:text-slate-900"
-          aria-label="Close observation"
-        >
-          ✕
-        </button>
+        <DialogCloseButton label="Close observation" onClose={closeObservationComposer} />
       </div>
 
       <div className="mb-4 rounded-2xl border border-slate-200 bg-white px-4 py-3">
@@ -13744,14 +13756,16 @@ onClick={() => {
 )}
 
 {showTodaysFocus && (
-  <div onPointerDown={(event) => closeModalOnBackdropPress(event, closeTodaysFocus)} className="oasis-modal-backdrop fixed inset-0 z-50 flex justify-center bg-black/30 p-3 backdrop-blur-sm sm:p-4">
+  <div style={showObservationModal || showTeacherNote ? { display: "none" } : undefined} onPointerDown={(event) => closeModalOnBackdropPress(event, closeTodaysFocus)} className="oasis-modal-backdrop fixed inset-0 z-50 flex justify-center bg-black/30 p-3 backdrop-blur-sm sm:p-4">
     <div
+      ref={todaysFocusRef}
+      inert={Boolean(focusEvidenceChoice)}
       role="dialog"
       aria-modal="true"
       aria-labelledby="todays-focus-title"
       className="oasis-modal-surface w-full max-w-5xl rounded-3xl bg-white p-6 shadow-2xl sm:p-7"
     >
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-4">
         <div>
           <h2 id="todays-focus-title" className="text-3xl font-bold text-slate-900">
             {focusDay === "tomorrow" && tomorrowFocusAvailable
@@ -13770,14 +13784,7 @@ onClick={() => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={closeTodaysFocus}
-          className="text-slate-500 hover:text-slate-900"
-          aria-label="Close focus"
-        >
-          ✕
-        </button>
+        <DialogCloseButton label="Close focus" onClose={closeTodaysFocus} />
       </div>
 
       <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
@@ -13999,7 +14006,8 @@ onClick={() => {
             {sharedFocus.relatedLearners.length > 0 && (
               <button
                 type="button"
-                onClick={() => {
+                onClick={(event) => {
+                  focusEvidenceOpenerRef.current = event.currentTarget;
                   setFocusEvidenceChoice({ learnerIds: sharedFocus.relatedLearners.map((learner) => learner.id), learnerId: "", learnerName: "Whole class", area: "", frameworkStatementId: null, frameworkStatement: sharedFocusMoment.learningAim, developmentalLevel: null, lookFor: sharedFocusMoment.notice });
                 }}
                 className="mt-2 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 sm:w-auto"
@@ -14209,7 +14217,8 @@ onClick={() => {
 
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={(event) => {
+                      focusEvidenceOpenerRef.current = event.currentTarget;
                       setFocusEvidenceChoice({
                         learnerId: item.learnerId,
                         learnerName: item.learnerName,
@@ -14274,6 +14283,7 @@ onClick={() => {
     learners={pupils}
     selectedLearnerIds={selectedChildren}
     focusPrompt={teacherNoteFocusPrompt}
+    returnFocusRef={showTodaysFocus ? focusEvidenceOpenerRef : undefined}
     onSaved={async () => {
       setLearnerEvidenceRefreshKey((current) => current + 1);
       await refreshClassTeacherEvidence();
@@ -14295,22 +14305,21 @@ onClick={() => {
 )}
 
 {focusEvidenceChoice && (
-  <div onPointerDown={(event) => closeModalOnBackdropPress(event, () => setFocusEvidenceChoice(null))} className="oasis-modal-backdrop fixed inset-0 z-[80] flex justify-center bg-slate-950/45 p-4 backdrop-blur-sm">
-    <div role="dialog" aria-modal="true" aria-labelledby="focus-evidence-choice-title" className="oasis-modal-surface w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+  <div onPointerDown={(event) => closeModalOnBackdropPress(event, closeFocusEvidenceChoice)} className="oasis-modal-backdrop fixed inset-0 z-[80] flex justify-center bg-slate-950/45 p-4 backdrop-blur-sm">
+    <div ref={focusEvidenceChoiceRef} role="dialog" aria-modal="true" aria-labelledby="focus-evidence-choice-title" className="oasis-modal-surface w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-cyan-700">Today’s Focus · {focusEvidenceChoice.learnerName}</p>
           <h2 id="focus-evidence-choice-title" className="mt-1 text-2xl font-bold text-slate-900">What would you like to record?</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">{focusEvidenceChoice.frameworkStatement}</p>
         </div>
-        <button type="button" onClick={() => setFocusEvidenceChoice(null)} className="rounded-xl px-3 py-2 text-xl text-slate-400 hover:bg-slate-100 hover:text-slate-900" aria-label="Close evidence choice">✕</button>
+        <DialogCloseButton label="Close evidence choice" onClose={closeFocusEvidenceChoice} />
       </div>
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <button type="button" onClick={() => {
           setSelectedChildren(focusEvidenceChoice.learnerIds ?? [focusEvidenceChoice.learnerId]);
           returnToFocusRef.current = true;
           setFocusEvidenceChoice(null);
-          setShowTodaysFocus(false);
           openObservationComposer();
         }} className="rounded-2xl border-2 border-slate-200 p-5 text-left transition hover:border-cyan-400 hover:bg-cyan-50">
           <span className="block font-bold text-slate-900">{focusEvidenceChoice.learnerIds ? "Journal / group observation" : "Journal observation"}</span>
@@ -14327,7 +14336,6 @@ onClick={() => {
             lookFor: focusEvidenceChoice.lookFor,
           });
           setFocusEvidenceChoice(null);
-          setShowTodaysFocus(false);
           setShowTeacherNote(true);
         }} className="rounded-2xl border-2 border-slate-200 p-5 text-left transition hover:border-cyan-400 hover:bg-cyan-50">
           <span className="block font-bold text-slate-900">Quick teacher note</span>

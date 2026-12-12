@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type RefObject } from "react";
+import DialogCloseButton from "@/app/components/DialogCloseButton";
+import useModalFocus from "@/app/components/useModalFocus";
 
 import {
   getLearnerInitials,
@@ -56,6 +58,7 @@ type TeacherNoteModalProps = {
   } | null;
   onSaved?: () => void | Promise<void>;
   onClose: () => void;
+  returnFocusRef?: RefObject<HTMLElement | null>;
 };
 
 function todayInputValue() {
@@ -83,7 +86,9 @@ export default function TeacherNoteModal({
   focusPrompt = null,
   onSaved,
   onClose,
+  returnFocusRef,
 }: TeacherNoteModalProps) {
+  const modalFocusRef = useModalFocus(true, onClose, undefined, returnFocusRef);
   const initialLearnerId =
     selectedLearnerIds.length === 1 ? selectedLearnerIds[0] : "";
   const [learnerId, setLearnerId] = useState(initialLearnerId);
@@ -277,6 +282,7 @@ export default function TeacherNoteModal({
   return (
     <div onPointerDown={(event) => closeModalOnBackdropPress(event, onClose)} className="oasis-modal-backdrop fixed inset-0 z-[70] flex justify-center bg-slate-950/45 p-3 backdrop-blur-sm sm:p-6">
       <div
+        ref={modalFocusRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="teacher-note-title"
@@ -296,14 +302,7 @@ export default function TeacherNoteModal({
               Record a factual developmental moment. A clearly linked teacher judgement can update Learner Progress and Today’s Focus, while the note itself stays private and out of family exports.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-xl text-slate-400 transition hover:text-slate-900"
-            aria-label="Close teacher note"
-          >
-            ✕
-          </button>
+          <DialogCloseButton label="Close teacher note" onClose={onClose} />
         </div>
 
         <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.05fr_0.95fr]">

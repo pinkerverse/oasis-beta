@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import DialogCloseButton from "@/app/components/DialogCloseButton";
 import TeacherNoteModal from "@/app/components/TeacherNoteModal";
 import useModalFocus from "@/app/components/useModalFocus";
 import VoiceDictation from "@/app/components/VoiceDictation";
@@ -118,14 +119,7 @@ function ModalShell({
               {description}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl px-3 py-2 text-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-900"
-            aria-label={`Close ${title}`}
-          >
-            ✕
-          </button>
+          <DialogCloseButton label={`Close ${title}`} onClose={onClose} />
         </div>
         {children}
       </div>
@@ -480,15 +474,28 @@ function FocusModal({
   onClose,
 }: {
   context: ClassActionContext;
-  onAddObservation: (learnerIds: string[]) => void;
-  onAddTeacherNote: (item: FocusItem) => void;
-  onAddGroupTeacherNote: (learnerIds: string[]) => void;
+  onAddObservation: (learnerIds: string[], trigger: HTMLButtonElement) => void;
+  onAddTeacherNote: (item: FocusItem, trigger: HTMLButtonElement) => void;
+  onAddGroupTeacherNote: (trigger: HTMLButtonElement) => void;
   onClose: () => void;
 }) {
   const [focusOptionById, setFocusOptionById] = useState<
     Record<string, 0 | 1>
   >({});
   const [evidenceChoiceId, setEvidenceChoiceId] = useState<string | null>(null);
+  const evidenceChoiceFirstActionRef = useRef<HTMLButtonElement>(null);
+  const wholeClassEvidenceButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreWholeClassEvidenceFocus = useRef(false);
+
+  useEffect(() => {
+    if (evidenceChoiceId) {
+      evidenceChoiceFirstActionRef.current?.focus({ preventScroll: true });
+    } else if (restoreWholeClassEvidenceFocus.current) {
+      restoreWholeClassEvidenceFocus.current = false;
+      wholeClassEvidenceButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [evidenceChoiceId]);
+
   const [focusDayNumber] = useState(() =>
     Math.floor(Date.now() / 86_400_000)
   );
@@ -747,11 +754,12 @@ function FocusModal({
                 <p className="text-sm font-semibold text-slate-800">What would you like to record?</p>
                 <p className="mt-1 text-xs text-slate-500">Select the children involved in a group observation, or choose one learner for a private teacher note.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => onAddObservation(dailyFocus.relatedLearners.map((learner) => learner.learnerId))} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Journal / group observation</button>
-                  <button type="button" onClick={() => onAddGroupTeacherNote([])} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Quick teacher note</button>
-                  <button type="button" onClick={() => setEvidenceChoiceId(null)} className="px-3 py-2 text-sm font-semibold text-slate-500">Cancel</button>
+                  <button ref={evidenceChoiceFirstActionRef} type="button" onClick={(event) => onAddObservation(dailyFocus.relatedLearners.map((learner) => learner.learnerId), event.currentTarget)} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Journal / group observation</button>
+                  <button type="button" onClick={(event) => onAddGroupTeacherNote(event.currentTarget)} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Quick teacher note</button>
+                  <button type="button" onClick={() => { restoreWholeClassEvidenceFocus.current = true; setEvidenceChoiceId(null); }} className="px-3 py-2 text-sm font-semibold text-slate-500">Cancel</button>
                 </div>
               </div> : <button
+                ref={wholeClassEvidenceButtonRef}
                 type="button"
                 onClick={() => setEvidenceChoiceId("whole-class")}
                 className="mt-2 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 sm:w-auto"
@@ -937,9 +945,10 @@ function FocusModal({
                         </p>
                         <div className="mt-2 grid gap-2 sm:grid-cols-2">
                           <button
+                            ref={evidenceChoiceFirstActionRef}
                             type="button"
-                            onClick={() =>
-                              onAddObservation([item.learnerId])
+                            onClick={(event) =>
+                              onAddObservation([item.learnerId], event.currentTarget)
                             }
                             className="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white"
                           >
@@ -947,7 +956,7 @@ function FocusModal({
                           </button>
                           <button
                             type="button"
-                            onClick={() => onAddTeacherNote(item)}
+                            onClick={(event) => onAddTeacherNote(item, event.currentTarget)}
                             className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700"
                           >
                             Quick teacher note
@@ -995,6 +1004,7 @@ export default function ClassActionModals({
   const [activePanel, setActivePanel] = useState<ClassActionPanel | null>(panel);
   const [activeLearnerIds, setActiveLearnerIds] = useState(selectedLearnerIds);
   const [focusPrompt, setFocusPrompt] = useState<FocusItem | null>(null);
+  const evidenceOpenerRef = useRef<HTMLButtonElement>(null);
   const closeActivePanel = useCallback(() => {
     if (panel === "focus" && activePanel !== "focus") {
       setActivePanel("focus");
@@ -1027,8 +1037,17 @@ export default function ClassActionModals({
     };
   }, [context, panel]);
 
-  const modalFocusRef = useModalFocus(Boolean(panel && activePanel), closeActivePanel,
-    `${activePanel}:${context ? "ready" : "loading"}:${Boolean(error)}`);
+  const modalFocusRef = useModalFocus(
+    Boolean(panel && (panel !== "teacher-note" || !context || error)),
+    onClose,
+    `${context ? "ready" : "loading"}:${Boolean(error)}`
+  );
+  const observationFocusRef = useModalFocus(
+    panel === "focus" && activePanel === "observation",
+    closeActivePanel,
+    undefined,
+    evidenceOpenerRef
+  );
 
   if (!panel || !activePanel) return null;
 
@@ -1067,24 +1086,39 @@ export default function ClassActionModals({
     <div ref={modalFocusRef}>
       {panel === "focus" && <div hidden={activePanel !== "focus"}>
         <FocusModal context={context} onClose={onClose}
-          onAddObservation={(learnerIds) => { setActiveLearnerIds(learnerIds); setActivePanel("observation"); }}
-          onAddTeacherNote={(item) => { setFocusPrompt(item); setActiveLearnerIds([item.learnerId]); setActivePanel("teacher-note"); }}
-          onAddGroupTeacherNote={(learnerIds) => { setFocusPrompt(null); setActiveLearnerIds(learnerIds); setActivePanel("teacher-note"); }}
+          onAddObservation={(learnerIds, trigger) => {
+            evidenceOpenerRef.current = trigger;
+            setActiveLearnerIds(learnerIds);
+            setActivePanel("observation");
+          }}
+          onAddTeacherNote={(item, trigger) => {
+            evidenceOpenerRef.current = trigger;
+            setFocusPrompt(item);
+            setActiveLearnerIds([item.learnerId]);
+            setActivePanel("teacher-note");
+          }}
+          onAddGroupTeacherNote={(trigger) => {
+            evidenceOpenerRef.current = trigger;
+            setFocusPrompt(null);
+            setActiveLearnerIds([]);
+            setActivePanel("teacher-note");
+          }}
         />
       </div>}
       {activePanel === "observation" &&
-      <ObservationModal
+      <div ref={observationFocusRef}><ObservationModal
         key={`observation:${activeLearnerIds.join(",")}`}
         context={context}
         initialLearnerIds={activeLearnerIds}
         onClose={closeActivePanel}
         onSaved={onObservationSaved}
-      />}
+      /></div>}
       {activePanel === "teacher-note" &&
       <TeacherNoteModal
         key={`teacher-note:${activeLearnerIds.join(",")}:${focusPrompt?.guidanceId ?? ""}`}
         learners={context.learners}
         selectedLearnerIds={activeLearnerIds}
+        returnFocusRef={panel === "focus" ? evidenceOpenerRef : undefined}
         focusPrompt={
           focusPrompt
             ? {

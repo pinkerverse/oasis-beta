@@ -303,7 +303,11 @@ export default function OasisHeader({
       ? accountEmail.slice(0, 2).toUpperCase()
       : "ME";
 
-  function runPanelAction(panel: string, callback?: () => void) {
+  function runPanelAction(panel: string, callback?: () => void, trigger?: HTMLButtonElement) {
+    if (trigger && isClassActionPanel(panel)) {
+      const opener = toolsRef.current?.contains(trigger) ? toolsButtonRef.current : trigger;
+      opener?.focus({ preventScroll: true });
+    }
     setShowToolsMenu(false);
     setShowProfileMenu(false);
     if (callback) {
@@ -468,7 +472,7 @@ export default function OasisHeader({
 
               <button
                 type="button"
-                onClick={() => runPanelAction("observation", onAddObservation)}
+                onClick={(event) => runPanelAction("observation", onAddObservation, event.currentTarget)}
                 aria-label="Add Observation"
                 className={actionButtonClasses(
                   addObservationActive || classActionPanel === "observation"
@@ -482,7 +486,7 @@ export default function OasisHeader({
 
               <button
                 type="button"
-                onClick={() => runPanelAction("teacher-note", onTeacherNote)}
+                onClick={(event) => runPanelAction("teacher-note", onTeacherNote, event.currentTarget)}
                 aria-label="Teacher Note"
                 className={`${actionButtonClasses(
                   teacherNoteActive || classActionPanel === "teacher-note"
@@ -513,7 +517,7 @@ export default function OasisHeader({
 
               <button
                 type="button"
-                onClick={() => runPanelAction("focus", onTodaysFocus)}
+                onClick={(event) => runPanelAction("focus", onTodaysFocus, event.currentTarget)}
                 aria-label="Today’s Focus"
                 className={actionButtonClasses(
                   todaysFocusActive || classActionPanel === "focus"
@@ -545,7 +549,7 @@ export default function OasisHeader({
                 <button type="button" aria-label="School report formats" onClick={() => runPanelAction("report-formats", onReportFormats)} className={toolItemClasses}><ToolMenuContent icon="settings" label="School report formats" description="Teach OASIS your required structure" /></button>
                 <div className="mt-2 border-t border-slate-100 pt-2 md:hidden">
                   <Link href="/" aria-current={classActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="class" label="Your Class" /></Link>
-                  <button type="button" aria-label="Teacher Note" onClick={() => runPanelAction("teacher-note", onTeacherNote)} className={toolItemClasses}><ToolMenuContent icon="note" label="Teacher Note" /></button>
+                  <button type="button" aria-label="Teacher Note" onClick={(event) => runPanelAction("teacher-note", onTeacherNote, event.currentTarget)} className={toolItemClasses}><ToolMenuContent icon="note" label="Teacher Note" /></button>
                   <Link href={learnerInsightHref} aria-current={learnerIntelligenceActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="learner" label="Learner Insight" /></Link>
                   <Link href="/classroom-insights" aria-current={classroomInsightsActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="classroom" label="Classroom Intelligence" /></Link>
                   <Link href="/class-attainment" aria-current={classAttainmentActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="attainment" label="Class Attainment" /></Link>

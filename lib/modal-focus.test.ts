@@ -24,7 +24,9 @@ function harness() {
     focus() { doc.activeElement = this; fire("focusin", { target: this }); }
   }
   let effects: Array<() => Cleanup> = [];
-  const exports = {} as { default: (active: boolean, close: () => void) => { current: Element | null } };
+  const exports = {} as {
+    default: (active: boolean, close: () => void, scopeKey?: string, returnFocusRef?: { current: Element }) => { current: Element | null };
+  };
   const compiled = ts.transpileModule(readFileSync(new URL("../app/components/useModalFocus.ts", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
   }).outputText;
@@ -32,9 +34,9 @@ function harness() {
     getComputedStyle: () => ({ visibility: "visible" }),
     require: () => ({ useRef: (current: unknown) => ({ current }), useEffect: (effect: () => Cleanup) => effects.push(effect) }),
   });
-  function mount(root: Element, close = () => {}) {
+  function mount(root: Element, close = () => {}, returnFocusTo?: Element) {
     effects = [];
-    const ref = exports.default(true, close);
+    const ref = exports.default(true, close, undefined, returnFocusTo ? { current: returnFocusTo } : undefined);
     ref.current = root;
     const cleanup = effects.map(effect => effect()).filter((fn): fn is () => void => typeof fn === "function");
     return () => cleanup.forEach(fn => fn());
@@ -82,4 +84,22 @@ test("empty dialogs retain keyboard focus and removed openers are not refocused"
   const unmount = mount(root); assert.equal(doc.activeElement, root);
   assert.equal(key("Tab").defaultPrevented, true); assert.equal(doc.activeElement, root);
   opener.isConnected = false; unmount(); assert.notEqual(doc.activeElement, opener);
+});
+
+test("a nested form restores its trigger even when the parent is hidden on entry", () => {
+  const { Element, doc, mount } = harness();
+  const external = new Element(), focus = new Element(), headingAction = new Element();
+  const trigger = new Element(), form = new Element(), close = new Element();
+  focus.children = [headingAction, trigger];
+  form.children = [close];
+  external.focus();
+  const closeFocus = mount(focus);
+  trigger.hidden = true;
+  const closeForm = mount(form, undefined, trigger);
+  assert.equal(doc.activeElement, close);
+  trigger.hidden = false;
+  closeForm();
+  assert.equal(doc.activeElement, trigger);
+  closeFocus();
+  assert.equal(doc.activeElement, external);
 });

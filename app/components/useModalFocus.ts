@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
 const modalStack: HTMLElement[] = [];
 let previousBodyOverflow = "";
@@ -16,6 +16,7 @@ export default function useModalFocus<T extends HTMLElement = HTMLDivElement>(
   active: boolean,
   onEscape: () => void,
   scopeKey?: string | null,
+  returnFocusRef?: RefObject<HTMLElement | null>,
 ) {
   const ref = useRef<T>(null);
   const escapeRef = useRef(onEscape);
@@ -24,7 +25,8 @@ export default function useModalFocus<T extends HTMLElement = HTMLDivElement>(
   useEffect(() => {
     const root = ref.current;
     if (!active || !root) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opener = returnFocusRef?.current ??
+      (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     if (modalStack.length === 0) {
       previousBodyOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
@@ -71,7 +73,7 @@ export default function useModalFocus<T extends HTMLElement = HTMLDivElement>(
         opener.focus({ preventScroll: true });
       }
     };
-  }, [active, scopeKey]);
+  }, [active, scopeKey, returnFocusRef]);
 
   return ref;
 }
