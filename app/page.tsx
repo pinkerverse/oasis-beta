@@ -6640,7 +6640,7 @@ if (checkingOnboarding) {
       aria-labelledby="add-observation-title"
       className="oasis-modal-surface w-full max-w-5xl rounded-3xl bg-slate-50 p-5 shadow-2xl sm:p-7"
     >
-      <div className="sticky top-0 z-40 -mx-5 -mt-5 mb-5 flex items-start justify-between gap-4 rounded-t-3xl border-b border-slate-200 bg-slate-50 px-5 py-5 sm:-mx-7 sm:-mt-7 sm:px-7">
+      <div className="oasis-modal-header sticky top-0 z-40 -mx-5 -mt-5 mb-5 flex items-start justify-between gap-4 rounded-t-3xl border-b border-slate-200 bg-slate-50 px-5 py-5 sm:-mx-7 sm:-mt-7 sm:px-7">
         <div>
           <h2 id="add-observation-title" className="text-2xl font-bold text-slate-900">
             Add Observation
@@ -8732,7 +8732,7 @@ const hasOverride =
 
     <div className="oasis-modal-surface w-full max-w-3xl rounded-3xl bg-white p-6 shadow-2xl">
 
-      <div className="flex items-start justify-between">
+      <div className="oasis-modal-header flex items-start justify-between max-sm:-mx-6 max-sm:-mt-6 max-sm:gap-2 max-sm:border-b max-sm:border-slate-200 max-sm:bg-white max-sm:px-6 max-sm:py-4">
 
         <div>
           <h2 className="text-3xl font-bold text-slate-900">
@@ -9268,7 +9268,7 @@ Class and pupil ID are optional. Remove full names and full birth dates before u
 
     <div className="oasis-modal-surface w-full max-w-5xl rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
 
-      <div className="mb-6 flex items-center justify-between">
+      <div className="oasis-modal-header mb-6 flex items-center justify-between max-sm:-mx-6 max-sm:-mt-6 max-sm:gap-2 max-sm:border-b max-sm:border-slate-200 max-sm:bg-white max-sm:px-6 max-sm:py-4">
 
         <div>
           <h2 className="text-3xl font-bold text-slate-900">
@@ -9680,7 +9680,7 @@ match.statementMatches.length > 0 ? (
 
     <div className="oasis-modal-surface w-full max-w-2xl rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
 
-      <div className="flex items-start justify-between">
+      <div className="oasis-modal-header flex items-start justify-between max-sm:-mx-6 max-sm:-mt-6 max-sm:gap-2 max-sm:border-b max-sm:border-slate-200 max-sm:bg-white max-sm:px-6 max-sm:py-4">
 
         <div>
           <h2 className="text-3xl font-bold text-slate-900">
@@ -9884,7 +9884,7 @@ match.statementMatches.length > 0 ? (
 
     <div className="oasis-modal-surface w-full max-w-4xl rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
 
-      <div className="flex items-start justify-between">
+      <div className="oasis-modal-header flex items-start justify-between max-sm:-mx-6 max-sm:-mt-6 max-sm:gap-2 max-sm:border-b max-sm:border-slate-200 max-sm:bg-white max-sm:px-6 max-sm:py-4">
 
         <div>
           <h2 className="text-3xl font-bold text-slate-900">
@@ -12547,7 +12547,7 @@ onClick={() => {
       aria-labelledby="supporting-records-title"
       className="oasis-modal-surface w-full max-w-3xl rounded-3xl bg-white p-5 shadow-2xl sm:p-8"
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="oasis-modal-header flex items-start justify-between gap-4 max-sm:-mx-5 max-sm:-mt-5 max-sm:border-b max-sm:border-slate-200 max-sm:bg-white max-sm:px-5 max-sm:py-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">Private supporting evidence</p>
           <h2 id="supporting-records-title" className="mt-1 text-2xl font-bold text-slate-900">
@@ -12644,7 +12644,7 @@ onClick={() => {
       aria-labelledby="settings-title"
       className="oasis-modal-surface w-full max-w-4xl rounded-3xl bg-white p-6 shadow-2xl sm:p-8"
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="oasis-modal-header flex items-start justify-between gap-4 max-sm:-mx-6 max-sm:-mt-6 max-sm:border-b max-sm:border-slate-200 max-sm:bg-white max-sm:px-6 max-sm:py-4">
         <div>
           <h2 id="settings-title" className="text-3xl font-bold text-slate-900">
             Settings
@@ -13141,7 +13141,7 @@ onClick={() => {
       aria-labelledby="todays-focus-title"
       className="oasis-modal-surface w-full max-w-5xl rounded-3xl bg-white p-6 shadow-2xl sm:p-7"
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="oasis-modal-header flex items-start justify-between gap-4 max-sm:-mx-6 max-sm:-mt-6 max-sm:border-b max-sm:border-slate-200 max-sm:bg-white max-sm:px-6 max-sm:py-4">
         <div>
           <h2 id="todays-focus-title" className="text-3xl font-bold text-slate-900">
             {focusDay === "tomorrow" && tomorrowFocusAvailable

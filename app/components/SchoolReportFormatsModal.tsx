@@ -8,11 +8,10 @@ import {
   type SchoolReportKind,
   type SchoolReportTemplateSummary,
 } from "@/lib/school-report-template";
-import { closeModalOnBackdropPress } from "@/lib/modal-backdrop";
+import ReportDialog, { reportPrimaryAction, reportSecondaryAction } from "@/app/components/ReportDialog";
 
 type Props = { onClose: () => void };
 
-const button = "rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-cyan-600 disabled:cursor-not-allowed disabled:opacity-50";
 const input = "w-full min-w-0 rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-800 focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-100";
 
 async function readBody(response: Response) {
@@ -110,16 +109,16 @@ export default function SchoolReportFormatsModal({ onClose }: Props) {
     }
   }
 
-  return <div onPointerDown={(event) => closeModalOnBackdropPress(event, onClose)} className="oasis-modal-backdrop fixed inset-0 z-[70] flex justify-center bg-black/30 p-3 text-slate-900 backdrop-blur-sm sm:p-6">
-    <div role="dialog" aria-modal="true" aria-labelledby="school-report-formats-title" className="oasis-modal-surface w-full max-w-6xl rounded-3xl bg-white p-5 shadow-2xl sm:p-8">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-cyan-700">School-specific reporting</p>
-          <h2 id="school-report-formats-title" className="mt-1 text-2xl font-bold sm:text-3xl">Report formats</h2>
-          <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-500">Upload your school&apos;s blank template, instructions, or a de-identified high-quality sample. OASIS learns the required order, section purposes, writing style and word limits without adding anything to learner records.</p>
-        </div>
-        <button type="button" onClick={onClose} className="rounded-xl px-3 py-2 text-xl text-slate-400 hover:bg-slate-100 hover:text-slate-900" aria-label="Close school report formats">✕</button>
-      </div>
+  return (
+    <ReportDialog titleId="school-report-formats-title" title="School Report Formats" context="School-specific reporting" closeLabel="Close school report formats" onClose={onClose}>
+      <p className="text-sm text-slate-600">Upload a format for OASIS to use in your school’s report drafts.</p>
+      <details className="mt-2 text-sm text-slate-600">
+        <summary className="cursor-pointer font-semibold text-cyan-800">What you can upload</summary>
+        <p className="mt-2 max-w-3xl leading-6">
+          Use a blank template, written instructions, or a de-identified sample. OASIS reads the
+          required order, sections, writing style and word limits. This adds nothing to learner records.
+        </p>
+      </details>
 
       <section className="mt-6 grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2 sm:p-5">
         <label className="text-sm font-semibold">Format type
@@ -134,7 +133,7 @@ export default function SchoolReportFormatsModal({ onClose }: Props) {
           <p className="font-semibold">Drop the school format here</p>
           <p className="my-2 text-xs leading-5 text-slate-500">Word (.docx), text-based PDF, CSV or TXT · up to 4 MB · use initials in completed samples</p>
           <input ref={fileInput} className="sr-only" type="file" accept=".docx,.pdf,.csv,.txt" disabled={Boolean(busy)} onChange={(event) => void upload(event.target.files?.[0])} />
-          <button type="button" className={button} disabled={Boolean(busy)} onClick={() => fileInput.current?.click()}>Choose format document</button>
+          <button type="button" className={reportPrimaryAction} disabled={Boolean(busy)} onClick={() => fileInput.current?.click()}>Choose format document</button>
         </div>
       </section>
 
@@ -154,7 +153,7 @@ export default function SchoolReportFormatsModal({ onClose }: Props) {
           {templates.map((template) => <article key={template.id} className={`rounded-2xl border p-5 ${template.status === "active" ? "border-cyan-300 bg-cyan-50/30" : "border-slate-200 bg-white"}`}>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div><div className="flex flex-wrap items-center gap-2"><h4 className="font-bold">{template.name}</h4><span className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${template.status === "active" ? "bg-cyan-700 text-white" : "bg-slate-100 text-slate-600"}`}>{template.status}</span></div><p className="mt-1 text-xs text-slate-500">{SCHOOL_REPORT_KIND_LABELS[template.report_kind]} · {template.source_filename}</p></div>
-              <div className="flex flex-wrap gap-2">{template.status !== "active" && canActivate && <button className={`${button} !border-cyan-700 !bg-cyan-700 !text-white`} disabled={Boolean(busy)} onClick={() => void changeStatus(template.id, "activate")}>Use for this school</button>}{(template.status === "active" ? canActivate : template.is_mine || canActivate) && <button className={button} disabled={Boolean(busy)} onClick={() => void changeStatus(template.id, "archive")}>Archive</button>}</div>
+              <div className="flex flex-wrap gap-2">{template.status !== "active" && canActivate && <button className={reportPrimaryAction} disabled={Boolean(busy)} onClick={() => void changeStatus(template.id, "activate")}>Use for this school</button>}{(template.status === "active" ? canActivate : template.is_mine || canActivate) && <button className={reportSecondaryAction} disabled={Boolean(busy)} onClick={() => void changeStatus(template.id, "archive")}>Archive</button>}</div>
             </div>
             <details className="mt-4 rounded-xl bg-slate-50 p-4"><summary className="cursor-pointer text-sm font-semibold">Review the format OASIS learned</summary>
               <div className="mt-4 space-y-4 text-sm"><div><p className="font-semibold">{template.format_profile.documentTitle}</p>{template.format_profile.overview && <p className="mt-1 leading-6 text-slate-600">{template.format_profile.overview}</p>}<p className="mt-1 text-xs text-slate-500">{template.format_profile.totalWordLimit ? `${template.format_profile.totalWordLimit} words total` : "No fixed total word limit found"} · {template.format_profile.languageVariant} English</p></div>
@@ -165,7 +164,6 @@ export default function SchoolReportFormatsModal({ onClose }: Props) {
           </article>)}
         </div>}
       </section>
-      <div className="mt-6 flex justify-end border-t border-slate-200 pt-5"><button className={button} type="button" onClick={onClose}>Close</button></div>
-    </div>
-  </div>;
+    </ReportDialog>
+  );
 }

@@ -114,7 +114,7 @@ function ModalShell({
         aria-label={title}
         className="oasis-modal-surface w-full max-w-5xl rounded-3xl bg-white shadow-2xl"
       >
-        <div className="sticky top-0 z-20 flex items-start justify-between gap-4 rounded-t-3xl border-b border-slate-200 bg-white px-5 py-5 sm:px-7">
+        <div className="oasis-modal-header sticky top-0 z-20 flex items-start justify-between gap-4 rounded-t-3xl border-b border-slate-200 bg-white px-5 py-5 sm:px-7">
           <div>
             <h2 className="text-2xl font-bold text-slate-900">{title}</h2>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">

@@ -288,7 +288,7 @@ export default function TeacherNoteModal({
         aria-labelledby="teacher-note-title"
         className="oasis-modal-surface w-full max-w-4xl rounded-3xl bg-white shadow-2xl"
       >
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-5 sm:px-7">
+        <div className="oasis-modal-header sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-5 sm:px-7">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 id="teacher-note-title" className="text-2xl font-bold text-slate-900">

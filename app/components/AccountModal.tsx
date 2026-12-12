@@ -166,7 +166,7 @@ export default function AccountModal({
         aria-labelledby="shared-account-title"
         className="oasis-modal-surface w-full max-w-3xl rounded-3xl bg-white p-6 shadow-2xl sm:p-8"
       >
-        <div className="flex items-start justify-between gap-4">
+        <div className="oasis-modal-header flex items-start justify-between gap-4 max-sm:-mx-6 max-sm:-mt-6 max-sm:border-b max-sm:border-slate-200 max-sm:bg-white max-sm:px-6 max-sm:py-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-cyan-700">
               Your OASIS access

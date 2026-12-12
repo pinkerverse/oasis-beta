@@ -314,7 +314,7 @@ export default function DocumentUploader({ modal = false, initialLearnerId = "",
   return <div onPointerDown={modal ? (event) => closeModalOnBackdropPress(event, () => onClose?.()) : undefined} className={modal ? "oasis-modal-backdrop fixed inset-0 z-[70] flex justify-center bg-black/30 p-3 text-slate-900 backdrop-blur-sm sm:p-6" : "min-h-screen bg-slate-50 text-slate-900"}>
     {!modal && <OasisHeader />}
     <main role={modal ? "dialog" : undefined} aria-modal={modal ? "true" : undefined} aria-labelledby={modal ? "document-upload-title" : undefined} className={modal ? "oasis-modal-surface w-full max-w-6xl space-y-6 rounded-3xl bg-white p-5 shadow-2xl [overflow-wrap:anywhere] sm:p-8" : "mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 [overflow-wrap:anywhere]"}>
-      {modal && <div className="flex items-start justify-between gap-4">
+      {modal && <div className="oasis-modal-header flex items-start justify-between gap-4 max-sm:-mx-5 max-sm:-mt-5 max-sm:border-b max-sm:border-slate-200 max-sm:bg-white max-sm:px-5 max-sm:py-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-cyan-700">Private classroom context</p>
           <h1 id="document-upload-title" className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">Upload documents</h1>

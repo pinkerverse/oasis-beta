@@ -204,6 +204,49 @@ html[data-oasis-embedded-overlay="true"] .oasis-install-fab {
   overscroll-behavior: contain;
 }
 
+@media (max-width: 639px) {
+  :root {
+    --oasis-modal-safe-top: env(safe-area-inset-top, 0px);
+  }
+
+  /* Keep the scrollport entirely below the phone's status bar. Sticky
+     titles then sit flush with its white backing, even during scrolling. */
+  html:has(.oasis-modal-backdrop)::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: var(--oasis-modal-safe-top);
+    background: white;
+    pointer-events: none;
+    z-index: 200;
+  }
+
+  .oasis-modal-backdrop {
+    top: var(--oasis-modal-safe-top);
+    padding-top: 0;
+    overscroll-behavior-y: none;
+  }
+
+  .oasis-modal-surface:has(> .oasis-modal-header),
+  .oasis-modal-surface.oasis-contained-mobile-modal {
+    margin-block-start: 0;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+
+  .oasis-modal-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+
+  .oasis-modal-surface.oasis-contained-mobile-modal {
+    max-height: calc(100dvh - var(--oasis-modal-safe-top) - max(0.75rem, env(safe-area-inset-bottom, 0px))) !important;
+  }
+}
+
 @media (min-width: 640px) {
   .oasis-modal-backdrop {
     align-items: center !important;

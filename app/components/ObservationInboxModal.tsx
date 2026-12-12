@@ -641,7 +641,7 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
     <>
     <div inert={Boolean(learningReview)} onPointerDown={(event) => closeModalOnBackdropPress(event, requestClose)} className="oasis-modal-backdrop fixed inset-0 z-[70] flex justify-center bg-black/35 p-2 backdrop-blur-sm sm:p-5">
       <section ref={inboxFocusRef} role="dialog" aria-modal="true" aria-labelledby="observation-inbox-title" className="oasis-modal-surface oasis-contained-mobile-modal flex h-[calc(100dvh-1rem)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-slate-50 shadow-2xl sm:h-[min(900px,calc(100dvh-2.5rem))]">
-        <header className="flex shrink-0 items-start justify-between gap-4 rounded-t-3xl border-b border-slate-200 bg-white px-5 py-5 sm:px-7">
+        <header className="oasis-modal-header flex shrink-0 items-start justify-between gap-4 rounded-t-3xl border-b border-slate-200 bg-white px-5 py-5 sm:px-7">
           <div className="flex min-w-0 items-start gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white"><Icon name="inbox" /></span>
             <div>
@@ -789,7 +789,7 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
           aria-labelledby="learning-review-title"
           className="oasis-modal-surface oasis-contained-mobile-modal flex h-[calc(100dvh-1rem)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-slate-50 shadow-2xl sm:h-[min(920px,calc(100dvh-2.5rem))]"
         >
-          <header className="flex shrink-0 items-start justify-between gap-4 rounded-t-3xl border-b border-slate-200 bg-white px-5 py-5 sm:px-7">
+          <header className="oasis-modal-header flex shrink-0 items-start justify-between gap-4 rounded-t-3xl border-b border-slate-200 bg-white px-5 py-5 sm:px-7">
             <div className="flex min-w-0 items-start gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-cyan-800 text-white">
                 <Icon name="learning" />
