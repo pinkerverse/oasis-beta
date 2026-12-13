@@ -69,6 +69,7 @@ function createFocusItems({
   framework,
   learners,
   expectationMode,
+  referenceDate,
 }: {
   assessmentLabels: string[];
   evidence: EvidenceRecord[];
@@ -81,9 +82,11 @@ function createFocusItems({
     className: string | null;
   }>;
   expectationMode?: string | null;
+  referenceDate: Date;
 }) {
-  const weekStart = mondayKey();
-  const daySeed = Math.floor(Date.now() / 86_400_000);
+  const dateKey = localDateKey(referenceDate);
+  const weekStart = mondayKey(referenceDate);
+  const daySeed = Math.floor(Date.parse(dateKey) / 86_400_000);
   const areas = framework.areaDefinitions.filter(
     (area) =>
       !/characteristics of effective teaching and learning/i.test(area.name)
@@ -95,10 +98,10 @@ function createFocusItems({
         className: learner.className,
         dateOfBirth: learner.dateOfBirth,
         framework,
-        referenceDate: new Date(),
+        referenceDate,
       });
       const learnerEvidence = evidence
-        .filter((record) => record.learnerId === learner.id)
+        .filter((record) => record.learnerId === learner.id && record.observedOn <= dateKey)
         .sort((first, second) =>
           second.observedOn.localeCompare(first.observedOn)
         );
@@ -241,7 +244,7 @@ function createFocusItems({
         frameworkStatement;
 
       return {
-        guidanceId: `${localDateKey(new Date())}:${learner.id}:${kind.toLowerCase()}`,
+        guidanceId: `${dateKey}:${learner.id}:${kind.toLowerCase()}`,
         learnerId: learner.id,
         learnerName: `${learner.firstName ?? ""}${learner.lastName ?? ""}` || "Learner",
         kind,
@@ -286,14 +289,19 @@ export async function GET(request: Request) {
     );
   }
 
-  const focusDate = new URL(request.url).searchParams.get("wholeClassDate");
+  const params = new URL(request.url).searchParams;
+  const focusDate = params.get("wholeClassDate");
+  const learnerFocusDate = params.get("focusDate");
+  let referenceDate = new Date();
   let planWeek: string | null = null;
-  if (focusDate !== null) {
-    try {
-      planWeek = mondayOf(focusDate);
-    } catch {
-      return Response.json({ error: "Choose a valid date for Whole-class Daily Focus." }, { status: 400 });
+  try {
+    if (focusDate !== null) planWeek = mondayOf(focusDate);
+    if (learnerFocusDate !== null) {
+      mondayOf(learnerFocusDate);
+      referenceDate = new Date(`${learnerFocusDate}T12:00:00`);
     }
+  } catch {
+    return Response.json({ error: "Choose a valid date for Daily Focus." }, { status: 400 });
   }
 
   try {
@@ -439,7 +447,8 @@ export async function GET(request: Request) {
         settingsResult.data?.expected_observations_per_learner_per_week ?? 2
       ) || 2
     );
-    const weekStart = mondayKey();
+    const weekStart = mondayKey(referenceDate);
+    const dateKey = localDateKey(referenceDate);
     const weeklyCounts = Object.fromEntries(
       learners.map((learner) => [
         learner.id,
@@ -447,7 +456,8 @@ export async function GET(request: Request) {
           (record) =>
             record.directObservation &&
             record.learnerId === learner.id &&
-            record.observedOn >= weekStart
+            record.observedOn >= weekStart &&
+            record.observedOn <= dateKey
         ).length,
       ])
     );
@@ -455,6 +465,7 @@ export async function GET(request: Request) {
     return Response.json(
       {
         learners,
+        focusDate: dateKey,
         frameworkKey: frameworkRecord.definition.key,
         weeklyTarget,
         weeklyCounts,
@@ -464,6 +475,7 @@ export async function GET(request: Request) {
           framework: frameworkRecord.definition,
           learners,
           expectationMode: settingsResult.data?.expectation_mode,
+          referenceDate,
         }),
       },
       { headers: { "Cache-Control": "private, no-store" } }

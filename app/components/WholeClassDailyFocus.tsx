@@ -51,7 +51,7 @@ export default function WholeClassDailyFocus({
           <button type="button" className="rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold" onClick={() => { setResult(null); setRetry((attempt) => attempt + 1); }}>Try again</button>
         </div>
       ) : !focus ? (
-        <p className="mt-3 text-sm text-slate-600">There’s no matching short activity for this class’s framework today. Add an activity to the day plan to bring it into Focus.</p>
+        <p className="mt-3 text-sm text-slate-600">There’s no matching short activity for this class’s framework on this day. Add an activity to the day plan to bring it into Focus.</p>
       ) : (
         <>
           <div className="mt-3 rounded-2xl bg-white/70 px-4 py-3 [overflow-wrap:anywhere]">

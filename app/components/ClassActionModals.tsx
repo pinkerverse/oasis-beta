@@ -8,7 +8,7 @@ import TeacherNoteModal from "@/app/components/TeacherNoteModal";
 import useModalFocus from "@/app/components/useModalFocus";
 import VoiceDictation from "@/app/components/VoiceDictation";
 import WholeClassDailyFocus from "@/app/components/WholeClassDailyFocus";
-import { localDateKey } from "@/lib/observation-inbox";
+import { dailyFocusDates } from "@/lib/daily-focus-dates";
 import { appendDictationText } from "@/lib/dictation";
 import { createFallbackFocusGuidance } from "@/lib/focus-guidance";
 import {
@@ -54,6 +54,7 @@ type ClassActionContext = {
   weeklyTarget: number;
   weeklyCounts: Record<string, number>;
   focusItems: FocusItem[];
+  focusDate?: string;
 };
 
 type Props = {
@@ -84,6 +85,15 @@ async function loadContext(force = false) {
     });
 
   return contextRequest;
+}
+
+async function loadFocusContext(date: string, signal?: AbortSignal) {
+  const response = await fetch(`/api/class-actions/context?focusDate=${encodeURIComponent(date)}`, {
+    cache: "no-store",
+    signal,
+  });
+  if (!response.ok) throw new Error("Learner priorities could not be loaded.");
+  return await response.json() as ClassActionContext;
 }
 
 function todayInputValue() {
@@ -469,7 +479,7 @@ function ObservationModal({
 }
 
 function FocusModal({
-  context,
+  context: classContext,
   onAddObservation,
   onAddTeacherNote,
   onAddGroupTeacherNote,
@@ -498,29 +508,87 @@ function FocusModal({
     }
   }, [evidenceChoiceId]);
 
-  const [wholeClassDate] = useState(() => localDateKey(new Date()));
-  const reachedTarget = context.learners.filter(
+  const [days, setDays] = useState(() => dailyFocusDates(new Date()));
+  const [previewDate, setPreviewDate] = useState<string | null>(null);
+  const [dayContext, setDayContext] = useState<{ date: string; context: ClassActionContext | null } | null>(null);
+  const [retry, setRetry] = useState(0);
+  const showTomorrow = days.tomorrowAvailable && previewDate === days.tomorrow;
+  const focusDate = showTomorrow ? days.tomorrow : days.today;
+  const wholeClassEvidenceId = `whole-class:${focusDate}`;
+  const initialDateMatches = classContext.focusDate === focusDate;
+
+  useEffect(() => {
+    const update = () => setDays(dailyFocusDates(new Date()));
+    const timer = window.setTimeout(update, Math.max(0, days.nextChangeAt - Date.now()));
+    window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [days]);
+
+  useEffect(() => {
+    if (initialDateMatches) return;
+    const controller = new AbortController();
+    loadFocusContext(focusDate, controller.signal).then((context) => {
+      if (!controller.signal.aborted) setDayContext({ date: focusDate, context });
+    }).catch(() => {
+      if (!controller.signal.aborted) setDayContext({ date: focusDate, context: null });
+    });
+    return () => controller.abort();
+  }, [focusDate, initialDateMatches, retry]);
+
+  const current = initialDateMatches
+    ? { context: classContext }
+    : dayContext?.date === focusDate ? dayContext : null;
+  const context = current?.context;
+  const reachedTarget = context?.learners.filter(
     (learner) =>
       (context.weeklyCounts[learner.id] ?? 0) >= context.weeklyTarget
-  ).length;
-  const totalProgress = context.learners.reduce(
+  ).length ?? 0;
+  const totalProgress = context?.learners.reduce(
     (total, learner) =>
       total +
       Math.min(context.weeklyCounts[learner.id] ?? 0, context.weeklyTarget),
     0
-  );
-  const possibleProgress = context.learners.length * context.weeklyTarget;
+  ) ?? 0;
+  const possibleProgress = context ? context.learners.length * context.weeklyTarget : 0;
   const progress = possibleProgress
     ? Math.round((totalProgress / possibleProgress) * 100)
     : 0;
   return (
     <ModalShell
-      title="Today’s Focus"
+      title={showTomorrow ? "Tomorrow’s Focus" : "Today’s Focus"}
       description="One shared view of the most useful opportunities suggested by the latest saved class evidence."
       onClose={onClose}
     >
       <div className="p-5 sm:p-7">
-        <section className="rounded-2xl border border-cyan-200 bg-cyan-50 px-5 py-4">
+        <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div role="group" aria-label="Focus day" className="flex gap-2">
+            {(["Today", "Tomorrow"] as const).map((label) => {
+              const tomorrow = label === "Tomorrow";
+              const selected = tomorrow === showTomorrow;
+              return <button
+                key={label}
+                type="button"
+                aria-pressed={selected}
+                disabled={tomorrow && !days.tomorrowAvailable}
+                onClick={() => {
+                  setPreviewDate(tomorrow ? days.tomorrow : null);
+                  setEvidenceChoiceId(null);
+                }}
+                className={`min-h-11 rounded-xl px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 disabled:cursor-not-allowed disabled:opacity-45 ${selected ? "bg-slate-900 text-white" : "bg-white text-slate-600 hover:bg-slate-100"}`}
+              >{label}</button>;
+            })}
+          </div>
+          <p className="text-xs font-medium text-slate-500 sm:text-right" role="status">
+            {days.tomorrowAvailable ? "Tomorrow’s focus is ready for preparation." : "Tomorrow’s focus becomes available at 3:00 pm local time."}
+          </p>
+        </div>
+
+        {context && <section className="rounded-2xl border border-cyan-200 bg-cyan-50 px-5 py-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-sm font-bold text-cyan-950">
@@ -542,11 +610,11 @@ function FocusModal({
               style={{ width: `${Math.min(progress, 100)}%` }}
             />
           </div>
-        </section>
+        </section>}
 
-        <WholeClassDailyFocus date={wholeClassDate}>
-          {(focus) => context.learners.length > 0 && (
-              evidenceChoiceId === "whole-class" ? <div className="mt-2 rounded-2xl border border-slate-200 bg-white p-4">
+        <WholeClassDailyFocus date={focusDate}>
+          {(focus) => classContext.learners.length > 0 && (
+              evidenceChoiceId === wholeClassEvidenceId ? <div className="mt-2 rounded-2xl border border-slate-200 bg-white p-4">
                 <p className="text-sm font-semibold text-slate-800">What would you like to record?</p>
                 <p className="mt-1 text-xs text-slate-500">Select the children involved in a group observation, or choose one learner for a private teacher note.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -557,7 +625,7 @@ function FocusModal({
               </div> : <button
                 ref={wholeClassEvidenceButtonRef}
                 type="button"
-                onClick={() => setEvidenceChoiceId("whole-class")}
+                onClick={() => setEvidenceChoiceId(wholeClassEvidenceId)}
                 className="mt-2 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 sm:w-auto"
               >
                 Record evidence
@@ -565,7 +633,14 @@ function FocusModal({
           )}
         </WholeClassDailyFocus>
 
-        {context.focusItems.length ? (
+        {!current ? (
+          <p role="status" className="mt-5 text-sm text-slate-600">Loading learner priorities…</p>
+        ) : !context ? (
+          <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-slate-700">
+            <p role="alert">Learner priorities couldn’t load.</p>
+            <button type="button" className="rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold" onClick={() => { setDayContext(null); setRetry((attempt) => attempt + 1); }}>Try again</button>
+          </div>
+        ) : context.focusItems.length ? (
           <>
             <div className="mt-5 flex flex-wrap items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3">
               <span className="mr-1 text-sm font-semibold text-slate-700">
@@ -643,7 +718,7 @@ function FocusModal({
                     <div className="mt-2 rounded-xl bg-slate-50 p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                          Choose an option for today
+                          {showTomorrow ? "Choose an option for tomorrow" : "Choose an option for today"}
                         </p>
                         <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
                           {item.readinessLabel}
@@ -774,7 +849,7 @@ function FocusModal({
           </>
         ) : (
           <p className="mt-5 rounded-2xl bg-slate-50 p-6 text-center text-sm text-slate-500">
-            Add learners and observations to begin building Today’s Focus.
+            Add learners and observations to begin building Daily Focus.
           </p>
         )}
 
@@ -794,7 +869,7 @@ export default function ClassActionModals({
   onClose,
   onObservationSaved,
 }: Props) {
-  const [context, setContext] = useState<ClassActionContext | null>(cachedContext);
+  const [context, setContext] = useState<ClassActionContext | null>(() => panel === "focus" ? null : cachedContext);
   const [error, setError] = useState("");
   const [activePanel, setActivePanel] = useState<ClassActionPanel | null>(panel);
   const [activeLearnerIds, setActiveLearnerIds] = useState(selectedLearnerIds);
@@ -813,7 +888,7 @@ export default function ClassActionModals({
     if (!panel || context) return;
     let cancelled = false;
 
-    void loadContext()
+    void (panel === "focus" ? loadFocusContext(dailyFocusDates(new Date()).today) : loadContext())
       .then((result) => {
         if (!cancelled) setContext(result);
       })
@@ -855,7 +930,7 @@ export default function ClassActionModals({
           setError("");
           cachedContext = null;
           setContext(null);
-          void loadContext(true)
+          void (panel === "focus" ? loadFocusContext(dailyFocusDates(new Date()).today) : loadContext(true))
             .then(setContext)
             .catch((loadError) =>
               setError(
