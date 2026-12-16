@@ -64,13 +64,18 @@ export default function AccountModal({
 
   const saving = profileSaving || passwordSaving;
   function requestClose() {
-    if (saving) return;
+    if (saving) return false;
     const hasEdits = emailDraft.trim() !== accountEmail || nameDraft.trim() !== accountName ||
       Boolean(newPassword || confirmPassword);
-    if (hasEdits && !window.confirm("Close My account and discard unsaved changes?")) return;
+    if (hasEdits && !window.confirm("Close My account and discard unsaved changes?")) return false;
     onClose();
+    return true;
   }
   const focusRef = useModalFocus(true, requestClose);
+
+  function navigateShortcut(event: { preventDefault: () => void }) {
+    if (!requestClose()) event.preventDefault();
+  }
 
   async function saveProfile() {
     const cleanEmail = emailDraft.trim();
@@ -211,12 +216,14 @@ export default function AccountModal({
               <>
                 <Link
                   href="/settings/academic-year"
+                  onNavigate={navigateShortcut}
                   className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-cyan-300 hover:bg-cyan-50 hover:text-cyan-900"
                 >
                   Academic year
                 </Link>
                 <Link
                   href="/settings/team"
+                  onNavigate={navigateShortcut}
                   className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-cyan-300 hover:bg-cyan-50 hover:text-cyan-900"
                 >
                   Team access
@@ -226,6 +233,7 @@ export default function AccountModal({
             {hasClass && (
               <Link
                 href="/"
+                onNavigate={navigateShortcut}
                 className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-cyan-300 hover:bg-cyan-50 hover:text-cyan-900"
               >
                 My class
@@ -234,6 +242,7 @@ export default function AccountModal({
             {isPlatformOwner && (
               <Link
                 href="/oasis-admin/beta-access"
+                onNavigate={navigateShortcut}
                 className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-800 transition hover:bg-indigo-100"
               >
                 OASIS Beta Access

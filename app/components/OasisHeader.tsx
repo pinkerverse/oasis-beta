@@ -338,6 +338,12 @@ export default function OasisHeader({
     setShowAccountModal(true);
   }
 
+  function openAccount() {
+    profileButtonRef.current?.focus({ preventScroll: true });
+    setShowProfileMenu(false);
+    setShowAccountModal(true);
+  }
+
   function openInstall() {
     setShowToolsMenu(false);
     setShowProfileMenu(false);
@@ -569,14 +575,7 @@ export default function OasisHeader({
                   <AppearanceToggle inMenu />
                 </div>
 
-                {hasClass && (
-                  <Link href="/planning" role="menuitem" onClick={() => setShowProfileMenu(false)} className="mt-1 block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50">
-                    Weekly planning
-                  </Link>
-                )}
-
                 {schoolAdmin && <Link href="/school-overview" role="menuitem" aria-current={schoolOverviewActive ? "page" : undefined} onClick={() => setShowProfileMenu(false)} className={menuItemClasses}>School Overview</Link>}
-                {hasClass && <Link href="/" role="menuitem" onClick={() => setShowProfileMenu(false)} className={menuItemClasses}>My Class</Link>}
 
                 {platformOwner && (
                   <Link
@@ -588,27 +587,15 @@ export default function OasisHeader({
                   </Link>
                 )}
 
-                {hasClass ? (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      openSettings();
-                    }}
-                    className="mt-1 w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
-                  >
-                    My account
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={openSettings}
-                    className="mt-1 w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
-                  >
-                    My account
-                  </button>
-                )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-haspopup="dialog"
+                  onClick={openAccount}
+                  className="mt-1 w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  My account
+                </button>
 
                 {!isStandalone && (
                   <button type="button" role="menuitem" onClick={openInstall} className="mt-1 w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50">
