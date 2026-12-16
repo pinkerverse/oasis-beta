@@ -368,19 +368,16 @@ export default function OasisHeader({
         <Link
           href={hasClass ? "/" : "/school-overview"}
           aria-label="Back to OASIS dashboard"
-          className="relative h-10 w-12 shrink-0 min-[420px]:h-12 min-[420px]:w-16 sm:h-20 sm:w-28"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 sm:h-11 sm:w-11"
         >
           <Image
-            src="/oasis-logo.png"
-            alt="OASIS"
-            fill
-            sizes="112px"
-            className="object-contain"
-            priority
+            src="/icons/oasis-192.png"
+            alt=""
+            width={44}
+            height={44}
+            className="h-full w-full"
           />
         </Link>
-
-        <div className="hidden h-11 w-px bg-slate-200 lg:block" />
 
         <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-1.5">
           {hasClass && (
