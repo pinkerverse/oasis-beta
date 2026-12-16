@@ -117,6 +117,33 @@
   46%, 100% { opacity: 0; transform: translateY(-35px); }
 }
 
+@media screen and (min-width: 1100px) {
+  :global(html[data-oasis-theme="dark"]) .bubble {
+    border-color: #47627a;
+    background:
+      radial-gradient(ellipse at 8% 0%, rgb(100 184 205 / 20%), transparent 65%),
+      linear-gradient(135deg, rgb(26 49 66 / 90%), rgb(33 42 68 / 82%));
+    box-shadow: 0 16px 36px -18px rgb(0 0 0 / 55%), inset 0 1px 1px rgb(181 229 246 / 24%);
+  }
+
+  :global(html[data-oasis-theme="dark"]) .label {
+    color: var(--color-cyan-700);
+  }
+
+  :global(html[data-oasis-theme="dark"]) .message {
+    color: var(--color-slate-900);
+  }
+
+  :global(html[data-oasis-theme="dark"]) .motionControl {
+    color: var(--color-slate-500);
+  }
+
+  :global(html[data-oasis-theme="dark"]) .motionControl:is(:hover, :focus-visible) {
+    background: var(--color-slate-100);
+    color: var(--color-cyan-800);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bubble { animation: none; }
   .bubble:nth-child(n + 7) { display: none; }

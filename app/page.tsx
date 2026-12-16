@@ -6355,7 +6355,7 @@ async function confirmObservationDeletion() {
 
 if (checkingOnboarding) {
   return (
-    <main className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 px-4 pb-12 sm:px-8">
+    <main className="oasis-class-page min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 px-4 pb-12 sm:px-8">
       <div className="mx-auto max-w-7xl pt-10" aria-label="Loading My Class">
         <div className="h-44 animate-pulse rounded-3xl border border-slate-200 bg-white shadow-sm" />
       </div>
@@ -6365,7 +6365,7 @@ if (checkingOnboarding) {
 
 
   return (
-    <main className="min-h-screen w-full min-w-0 overflow-x-clip bg-gradient-to-b from-slate-50 to-slate-100 px-4 pb-12 sm:px-8">
+    <main className="oasis-class-page min-h-screen w-full min-w-0 overflow-x-clip bg-gradient-to-b from-slate-50 to-slate-100 px-4 pb-12 sm:px-8">
 <div className="oasis-workspace-content mx-auto w-full max-w-7xl pt-10">
 
 {firstRunPreferenceLoaded &&
@@ -6755,7 +6755,7 @@ if (checkingOnboarding) {
       setObservationDate(event.target.value)
     }}
     max={new Date().toISOString().slice(0, 10)}
-    className="mt-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-black"
+    className="mt-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-input-ink"
   />
 </div>
         
@@ -6777,8 +6777,8 @@ if (checkingOnboarding) {
               setObservation(e.target.value);
             }}
             style={{
-              color: "#000000",
-              WebkitTextFillColor: "#000000",
+              color: "var(--oasis-input-ink)",
+              WebkitTextFillColor: "var(--oasis-input-ink)",
               opacity: 1,
             }}
             className="h-28 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 pr-14"
@@ -7658,7 +7658,7 @@ const hasOverride =
     setSelectedJourney(event.target.value)
   }
   disabled={liveJourneyAreas.length === 0}
-  className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm text-black disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 sm:w-40 sm:shrink-0"
+  className="w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm text-input-ink disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 sm:w-40 sm:shrink-0"
 >
   {liveJourneyAreas.length > 0 ? (
     liveJourneyAreas.map((area) => (
@@ -7692,7 +7692,7 @@ const hasOverride =
           y1={y}
           x2="390"
           y2={y}
-          stroke="#e2e8f0"
+          stroke="var(--oasis-chart-grid, #e2e8f0)"
           strokeWidth="1"
         />
 
@@ -7700,7 +7700,7 @@ const hasOverride =
           x="8"
           y={y + 4}
           fontSize="12"
-          fill="#64748b"
+          fill="var(--oasis-chart-label, #64748b)"
         >
           {label}
         </text>
@@ -7710,7 +7710,7 @@ const hasOverride =
 
                   <polyline
                     fill="none"
-                    stroke="#cbd5e1"
+                    stroke="var(--oasis-chart-line, #cbd5e1)"
                     strokeWidth="3"
                     points={journeyPoints}
                   />
@@ -7728,8 +7728,8 @@ const hasOverride =
     cx={x}
     cy={y}
     r={journeyDotRadius}
-    fill="#0f172a"
-    stroke="white"
+    fill="var(--oasis-chart-point, #0f172a)"
+    stroke="var(--oasis-chart-point-border, white)"
     strokeWidth="3"
     className="cursor-pointer"
     onClick={() => setSelectedEvidence(point)}
@@ -7800,7 +7800,7 @@ const hasOverride =
                 setSnapshotTo("Current");
               }
             }}
-            className="rounded-xl border border-slate-300 px-3 py-2 text-black"
+            className="rounded-xl border border-slate-300 px-3 py-2 text-input-ink"
           >
             <option
               value="Baseline"
@@ -7846,7 +7846,7 @@ const hasOverride =
             onChange={(event) =>
               setSnapshotTo(event.target.value)
             }
-            className="rounded-xl border border-slate-300 px-3 py-2 text-black"
+            className="rounded-xl border border-slate-300 px-3 py-2 text-input-ink"
           >
             {schoolCalendar.terms.map((term) => {
               const termDate = new Date(
@@ -8663,7 +8663,7 @@ const hasOverride =
         <textarea
           value={overrideReason}
           onChange={(e) => setOverrideReason(e.target.value)}
-          className="mt-2 h-28 w-full rounded-xl border border-slate-300 px-4 py-3 text-black"
+          className="mt-2 h-28 w-full rounded-xl border border-slate-300 px-4 py-3 text-input-ink"
           placeholder="Optional: add context for your judgement..."
         />
 
@@ -9749,7 +9749,7 @@ match.statementMatches.length > 0 ? (
                 value={newLearnerExternalId}
                 onChange={(e) => setNewLearnerExternalId(e.target.value)}
                 aria-label="School child ID"
-                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-black"
+                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-input-ink"
                 placeholder="For example: STU001"
               />
             </div>
@@ -9767,7 +9767,7 @@ match.statementMatches.length > 0 ? (
                   )
                 }
                 aria-label="First initial"
-                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-black"
+                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-input-ink"
                 placeholder="M"
               />
             </div>
@@ -9785,7 +9785,7 @@ match.statementMatches.length > 0 ? (
                   )
                 }
                 aria-label="Last initial"
-                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-black"
+                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-input-ink"
                 placeholder="S"
               />
             </div>
@@ -9802,7 +9802,7 @@ match.statementMatches.length > 0 ? (
     onChange={(e) =>
       setNewLearnerClassName(e.target.value)
     }
-    className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-black"
+    className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-input-ink"
     placeholder="For example: Pre-K 3/4"
   />
 </div>
@@ -9861,7 +9861,7 @@ match.statementMatches.length > 0 ? (
               setNewLearnerDob(e.currentTarget.value)
             }
             max={new Date().toISOString().slice(0, 7)}
-            className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-black"
+            className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-input-ink"
           />
         </div>
 

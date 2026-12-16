@@ -5,6 +5,7 @@ import LegalFooter from "@/app/components/LegalFooter";
 import PwaInstallProvider from "@/app/components/PwaInstallProvider";
 import SessionTimeoutGuard from "@/app/components/SessionTimeoutGuard";
 import WorkspaceChrome from "@/app/components/WorkspaceChrome";
+import { appearanceScript } from "@/lib/appearance";
 
 import "./globals.css";
 
@@ -45,8 +46,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <PwaInstallProvider>
           <SessionTimeoutGuard />

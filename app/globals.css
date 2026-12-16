@@ -3,11 +3,13 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --oasis-input-ink: #000;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-input-ink: var(--oasis-input-ink);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -67,9 +69,8 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
-input,
-textarea {
-  color: black;
+:where(input, textarea) {
+  color: var(--oasis-input-ink);
 }
 
 input::placeholder,
@@ -98,7 +99,7 @@ select[size="1"]:not([multiple]):not(.appearance-none) {
   appearance: none;
   -webkit-appearance: none;
   padding-right: 2.75rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: var(--oasis-select-chevron, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"));
   background-repeat: no-repeat;
   background-position: right 0.875rem center;
   background-size: 1rem 1rem;
@@ -204,19 +205,148 @@ html[data-oasis-embedded-overlay="true"] .oasis-install-fab {
   overscroll-behavior: contain;
 }
 
+/* The root palette also reaches dialogs rendered in portals. */
+:root {
+  --oasis-night-canvas: #0e1727;
+  --oasis-night-surface: #172338;
+  --oasis-night-ink: #eef4ff;
+}
+
+@media screen {
+  html[data-oasis-theme="dark"] .oasis-workspace-header {
+    background-color: var(--oasis-night-canvas);
+    border-color: #34465e;
+  }
+
+  html[data-oasis-theme="dark"] img[src*="oasis-logo.png"] {
+    border-radius: 0.5rem;
+    background-color: #f3f8ff;
+  }
+
+  html[data-oasis-theme="dark"] {
+    color-scheme: dark;
+    --background: var(--oasis-night-canvas);
+    --foreground: var(--oasis-night-ink);
+    --oasis-input-ink: var(--oasis-night-ink);
+    --oasis-modal-status-bar: var(--oasis-night-surface);
+    --color-white: var(--oasis-night-surface);
+    --oasis-chart-grid: var(--color-slate-200);
+    --oasis-chart-label: var(--color-slate-500);
+    --oasis-chart-line: var(--color-slate-400);
+    --oasis-chart-point: var(--color-cyan-600);
+    --oasis-chart-point-border: var(--oasis-night-surface);
+    --color-amber-50: #302821;
+    --color-amber-100: #423426;
+    --color-amber-200: #644e34;
+    --color-amber-300: #8f704a;
+    --color-amber-500: #edb85e;
+    --color-amber-600: #f1be6c;
+    --color-amber-700: #f0c987;
+    --color-amber-800: #f5d39c;
+    --color-amber-900: #fae0b5;
+    --color-amber-950: #ffe8c2;
+    --color-blue-50: #1a2d46;
+    --color-blue-100: #233b5d;
+    --color-blue-200: #395c80;
+    --color-blue-300: #547597;
+    --color-blue-600: #92bbff;
+    --color-blue-700: #a8cfff;
+    --color-blue-800: #bfdbff;
+    --color-blue-900: #d3e6ff;
+    --color-cyan-50: #122d3a;
+    --color-cyan-100: #193b49;
+    --color-cyan-200: #2b5766;
+    --color-cyan-300: #4a91a4;
+    --color-cyan-400: #57aebf;
+    --color-cyan-500: #64b8cd;
+    --color-cyan-600: #50c7e4;
+    --color-cyan-700: #83d9ed;
+    --color-cyan-800: #a3e6f2;
+    --color-cyan-900: #b7eff7;
+    --color-cyan-950: #cdf4fa;
+    --color-emerald-50: #142e2c;
+    --color-emerald-100: #20423d;
+    --color-emerald-200: #37665b;
+    --color-emerald-300: #4a8b7a;
+    --color-emerald-600: #79d6b6;
+    --color-emerald-700: #9bdac4;
+    --color-emerald-800: #b3e8d5;
+    --color-emerald-900: #c8f2e4;
+    --color-green-100: #20423d;
+    --color-green-700: #a5e2c6;
+    --color-indigo-50: #222943;
+    --color-indigo-100: #303962;
+    --color-indigo-200: #485483;
+    --color-indigo-300: #6577ac;
+    --color-indigo-500: #96a8fa;
+    --color-indigo-600: #aab9ff;
+    --color-indigo-700: #bdc7ff;
+    --color-indigo-800: #d2d9ff;
+    --color-indigo-900: #e1e6ff;
+    --color-indigo-950: #eceeff;
+    --color-orange-100: #3d2c25;
+    --color-orange-700: #f4be98;
+    --color-purple-50: #27263e;
+    --color-purple-100: #373254;
+    --color-purple-300: #78699c;
+    --color-purple-600: #c3a8f7;
+    --color-purple-700: #cfb9fb;
+    --color-purple-800: #ded0ff;
+    --color-purple-900: #eee5ff;
+    --color-red-50: #392432;
+    --color-red-100: #4a2a3b;
+    --color-red-200: #78475c;
+    --color-red-300: #a75f76;
+    --color-red-500: #ff8296;
+    --color-red-600: #ff9eb0;
+    --color-red-700: #ffb7c8;
+    --color-red-800: #ffd0da;
+    --color-sky-50: #162b40;
+    --color-sky-100: #223b55;
+    --color-sky-200: #365773;
+    --color-sky-300: #577995;
+    --color-sky-700: #9cdbff;
+    --color-sky-800: #b4e4ff;
+    --color-sky-900: #c7ecff;
+    --color-slate-50: #111c2e;
+    --color-slate-100: #202f46;
+    --color-slate-200: #34465e;
+    --color-slate-300: #465d79;
+    --color-slate-400: #a0b0c8;
+    --color-slate-500: #b2c2d8;
+    --color-slate-600: #d1dded;
+    --color-slate-700: #dce6f4;
+    --color-slate-800: #e6eef9;
+    --color-slate-900: var(--oasis-night-ink);
+    --color-slate-950: #f5f8ff;
+    --color-yellow-100: #3d3421;
+    --color-yellow-200: #635230;
+    --color-yellow-700: #f4d58a;
+    --oasis-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b2c2d8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  html[data-oasis-theme="dark"] .oasis-class-page {
+    background: linear-gradient(var(--oasis-night-canvas), #111e31);
+  }
+
+  html[data-oasis-theme="dark"] dialog::backdrop,
+  html[data-oasis-theme="dark"] .oasis-modal-backdrop {
+    background-color: rgb(2 6 23 / 0.68);
+  }
+}
+
 @media (max-width: 639px) {
   :root {
     --oasis-modal-safe-top: env(safe-area-inset-top, 0px);
   }
 
-  /* Keep the scrollport entirely below the phone's status bar. Sticky
-     titles then sit flush with its white backing, even during scrolling. */
+  /* Keep the scrollport below the status bar so content cannot pass above the title. */
   html:has(.oasis-modal-backdrop)::before {
     content: "";
     position: fixed;
     inset: 0 0 auto;
     height: var(--oasis-modal-safe-top);
-    background: white;
+    background: var(--oasis-modal-status-bar, #fff);
     pointer-events: none;
     z-index: 200;
   }

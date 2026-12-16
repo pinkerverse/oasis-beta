@@ -331,7 +331,7 @@ export default function VoiceDictation({
             type="button"
             aria-label="Close voice dictation"
             onClick={closePanel}
-            className="fixed inset-0 z-40 cursor-default bg-slate-950/20 sm:hidden"
+            className="fixed inset-0 z-40 cursor-default bg-black/20 sm:hidden"
           />
           <div
             ref={panelFocusRef}

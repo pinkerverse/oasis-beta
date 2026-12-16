@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 
 import AccountModal from "@/app/components/AccountModal";
 import LeuvenIcon from "@/app/components/LeuvenIcon";
@@ -11,6 +11,7 @@ import ClassActionModals, {
 } from "@/app/components/ClassActionModals";
 import ObservationInboxModal from "@/app/components/ObservationInboxModal";
 import { usePwaInstall } from "@/app/components/PwaInstallProvider";
+import { appearanceOptions, getAppearance, saveAppearance, subscribeToAppearance } from "@/lib/appearance";
 import { inboxBadgeLabel } from "@/lib/observation-inbox";
 import { createClient as createBrowserSupabaseClient } from "@/lib/supabase/client";
 
@@ -353,6 +354,7 @@ export default function OasisHeader({
   }, []);
 
   const classActive = activePage === "class";
+  const appearance = useSyncExternalStore(subscribeToAppearance, getAppearance, () => "light");
   const learnerIntelligenceActive = activePage === "learner-intelligence";
   const classroomInsightsActive = activePage === "classroom-insights";
   const classAttainmentActive = activePage === "class-attainment";
@@ -360,7 +362,7 @@ export default function OasisHeader({
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b border-slate-200 bg-white/95 px-2 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur sm:px-4 ${className}`}
+      className={`oasis-workspace-header sticky top-0 z-40 border-b border-slate-200 bg-white/95 px-2 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur sm:px-4 ${className}`}
     >
       <div className="mx-auto flex min-h-20 max-w-7xl items-center gap-1 sm:min-h-24 sm:gap-4">
         <Link
@@ -583,11 +585,30 @@ export default function OasisHeader({
             {showProfileMenu && (
               <div
                 role="menu"
-                className="absolute right-0 top-full mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
+                className="absolute right-0 top-full mt-2 max-h-[calc(100dvh-6rem-env(safe-area-inset-top))] w-52 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
               >
                 <p className="truncate border-b border-slate-100 px-3 py-2 text-xs text-slate-500">
                   {accountName || accountEmail || "My account"}
                 </p>
+
+                <div role="group" aria-label="Appearance" className="border-b border-slate-100 pb-1">
+                  <p className="px-3 pt-2 text-xs font-semibold text-slate-500">Appearance</p>
+                  {appearanceOptions.map(({ value, label }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={appearance === value}
+                      onClick={() => saveAppearance(value)}
+                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm hover:bg-slate-50 ${
+                        appearance === value ? "font-semibold text-cyan-800" : "font-medium text-slate-700"
+                      }`}
+                    >
+                      {label}
+                      {appearance === value && <span aria-hidden="true">✓</span>}
+                    </button>
+                  ))}
+                </div>
 
                 {hasClass && (
                   <Link href="/planning" role="menuitem" onClick={() => setShowProfileMenu(false)} className="mt-1 block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50">
