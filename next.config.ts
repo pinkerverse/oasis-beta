@@ -49,6 +49,11 @@ const nextConfig: NextConfig = {
     "@napi-rs/canvas",
   ],
 
+  outputFileTracingIncludes: {
+    "/api/platform/beta-access": ["./supabase/email-templates/invite.html"],
+    "/api/team/invitations": ["./supabase/email-templates/invite.html"],
+  },
+
   async headers() {
     return [
       {

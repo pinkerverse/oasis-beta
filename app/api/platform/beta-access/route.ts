@@ -7,6 +7,7 @@ import {
   type BetaAccountMode,
 } from "@/lib/platform-access";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { sendOasisInvitation } from "@/lib/send-oasis-invitation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -285,7 +286,7 @@ export async function POST(request: Request) {
   const invitationId = invitationResult.data.id;
   const acceptUrl = new URL("/accept-invitation", request.url).toString();
   const { data: invitedUser, error: inviteError } =
-    await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
+    await sendOasisInvitation(email, {
       redirectTo: acceptUrl,
       data: {
         invitation_type: "platform_beta",

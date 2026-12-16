@@ -5,6 +5,7 @@ import {
   getCurrentAccountContext,
 } from "@/lib/supabase/current-workspace";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { sendOasisInvitation } from "@/lib/send-oasis-invitation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -352,7 +353,7 @@ export async function POST(request: Request) {
 
   const acceptUrl = new URL("/accept-invitation", request.url).toString();
   const { data: invitedUser, error: inviteError } =
-    await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
+    await sendOasisInvitation(email, {
       redirectTo: acceptUrl,
       data: {
         invitation_type: "school",
