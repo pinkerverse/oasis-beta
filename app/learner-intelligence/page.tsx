@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import ExpandableEvidenceText from "@/app/components/ExpandableEvidenceText";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -9,6 +8,7 @@ import {
   getLearnerInitials,
   replaceLearnerNamesWithInitials,
 } from "@/lib/learner-privacy";
+import WorkspaceIcon from "@/app/components/WorkspaceIcon";
 import { useClassAccessRedirect } from "@/app/components/useClassAccessRedirect";
 import { createFrameworkAreaResolver } from "@/lib/framework-area-matching";
 import type { FrameworkDefinition } from "@/lib/framework";
@@ -541,25 +541,6 @@ function buildLearnerIntelligence(
     lightlyObserved,
     noticing: noticing.slice(0, 2),
   };
-}
-
-function BrainIcon({
-  className = "h-5 w-5",
-  inverted = false,
-}: {
-  className?: string;
-  inverted?: boolean;
-}) {
-  return (
-    <Image
-      src="/learner-intelligence-brain.png"
-      alt=""
-      width={128}
-      height={128}
-      className={`${className} object-contain ${inverted ? "invert" : ""}`}
-      aria-hidden="true"
-    />
-  );
 }
 
 function initials(learner: Learner) {
@@ -1174,7 +1155,7 @@ export default function LearnerIntelligencePage() {
           <div className="rounded-t-3xl border-b border-slate-100 bg-gradient-to-r from-cyan-50 via-white to-indigo-50 px-6 py-8 sm:px-8">
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white">
-                <BrainIcon className="h-7 w-7" inverted />
+                <WorkspaceIcon icon="learner" className="h-7 w-7" />
               </div>
               <div>
                 <p className="text-sm font-semibold text-cyan-700">
@@ -1314,7 +1295,7 @@ export default function LearnerIntelligencePage() {
           {!selectedLearner ? (
             <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
-                <BrainIcon className="h-7 w-7" />
+                <WorkspaceIcon icon="learner" className="h-7 w-7" />
               </div>
               <h2 className="mt-4 text-xl font-bold text-slate-900">
                 Select a learner to begin

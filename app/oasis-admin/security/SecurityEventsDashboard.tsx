@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import AuthenticatorDialog from "@/app/components/AuthenticatorDialog";
+import useProtectedRequest from "@/app/components/useProtectedRequest";
+
 type SecurityEvent = {
   actor_email: string | null;
   actor_user_id: string | null;
@@ -32,20 +35,20 @@ export default function SecurityEventsDashboard() {
   const [events, setEvents] = useState<SecurityEvent[]>([]);
   const [recentWarnings, setRecentWarnings] = useState(0);
   const [loading, setLoading] = useState(true);
+  const { request, verificationOpen, finishVerification } = useProtectedRequest();
   const [mfaRequired, setMfaRequired] = useState(false);
   const [error, setError] = useState("");
 
   const loadEvents = useCallback(async () => {
     setLoading(true);
     setError("");
-    const response = await fetch("/api/platform/security-events", {
+    const { ok, result, verificationRequired } = await request("/api/platform/security-events", {
       cache: "no-store",
     });
-    const result = await response.json().catch(() => ({}));
 
-    if (!response.ok) {
-      setMfaRequired(response.status === 428 && result.code === "mfa_required");
-      setError(result.error || "Security activity could not be loaded.");
+    if (!ok) {
+      setMfaRequired(verificationRequired);
+      setError(verificationRequired ? "" : result.error || "Security activity could not be loaded.");
       setLoading(false);
       return;
     }
@@ -54,7 +57,7 @@ export default function SecurityEventsDashboard() {
     setEvents(result.events ?? []);
     setRecentWarnings(result.summary?.recentWarnings ?? 0);
     setLoading(false);
-  }, []);
+  }, [request]);
 
   useEffect(() => {
     void Promise.resolve().then(loadEvents);
@@ -62,6 +65,7 @@ export default function SecurityEventsDashboard() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
+      {verificationOpen && <AuthenticatorDialog onFinish={finishVerification} />}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-cyan-800">
@@ -86,12 +90,13 @@ export default function SecurityEventsDashboard() {
       {mfaRequired && (
         <section className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5">
           <p className="font-bold text-amber-950">Authenticator verification required</p>
-          <Link
-            href="/?panel=settings"
+          <button
+            type="button"
+            onClick={() => void loadEvents()}
             className="mt-3 inline-flex rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
           >
-            Open account security
-          </Link>
+            Verify to continue
+          </button>
         </section>
       )}
 

@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import AuthenticatorDialog from "@/app/components/AuthenticatorDialog";
+import useProtectedRequest from "@/app/components/useProtectedRequest";
+
 import OasisHeader from "@/app/components/OasisHeader";
 import { useSchoolAdminRedirect } from "@/app/components/useSchoolAdminRedirect";
 
@@ -46,6 +49,7 @@ export default function TeamSettingsPage() {
   const [currentUserId, setCurrentUserId] = useState("");
   const [hasClass, setHasClass] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
+  const { request, verificationOpen, finishVerification } = useProtectedRequest();
   const [mfaRequired, setMfaRequired] = useState(false);
   const [confirmTransferUserId, setConfirmTransferUserId] = useState("");
   const [confirmRemoveUserId, setConfirmRemoveUserId] = useState("");
@@ -59,16 +63,13 @@ export default function TeamSettingsPage() {
     setLoading(true);
     setError("");
 
-    const response = await fetch("/api/team/invitations", {
+    const { ok, result, verificationRequired } = await request("/api/team/invitations", {
       cache: "no-store",
     });
-    const result = await response.json().catch(() => ({}));
 
-    if (!response.ok) {
-      if (response.status === 428 && result.code === "mfa_required") {
-        setMfaRequired(true);
-      }
-      setError(result.error || "The school team could not be loaded.");
+    if (!ok) {
+      setMfaRequired(verificationRequired);
+      setError(verificationRequired ? "" : result.error || "The school team could not be loaded.");
       setLoading(false);
       return;
     }
@@ -86,7 +87,7 @@ export default function TeamSettingsPage() {
         : current
     );
     setLoading(false);
-  }, []);
+  }, [request]);
 
   useEffect(() => {
     void Promise.resolve().then(loadTeam);
@@ -98,18 +99,14 @@ export default function TeamSettingsPage() {
     setError("");
     setMessage("");
 
-    const response = await fetch("/api/team/invitations", {
+    const { ok, result, verificationCancelled } = await request("/api/team/invitations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, accessType }),
     });
-    const result = await response.json().catch(() => ({}));
 
-    if (!response.ok) {
-      if (response.status === 428 && result.code === "mfa_required") {
-        setMfaRequired(true);
-      }
-      setError(result.error || "The invitation could not be sent.");
+    if (!ok) {
+      setError(verificationCancelled ? "" : result.error || "The invitation could not be sent.");
       setSending(false);
       return;
     }
@@ -128,18 +125,14 @@ export default function TeamSettingsPage() {
 
     setError("");
     setMessage("");
-    const response = await fetch("/api/team/ownership", {
+    const { ok, result, verificationCancelled } = await request("/api/team/ownership", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ userId }),
     });
-    const result = await response.json().catch(() => ({}));
 
-    if (!response.ok) {
-      if (response.status === 428 && result.code === "mfa_required") {
-        setMfaRequired(true);
-      }
-      setError(result.error || "Ownership could not be transferred.");
+    if (!ok) {
+      setError(verificationCancelled ? "" : result.error || "Ownership could not be transferred.");
       return;
     }
 
@@ -169,18 +162,14 @@ export default function TeamSettingsPage() {
     setError("");
     setMessage("");
 
-    const response = await fetch("/api/team/invitations", {
+    const { ok, result, verificationCancelled } = await request("/api/team/invitations", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id }),
     });
-    const result = await response.json().catch(() => ({}));
 
-    if (!response.ok) {
-      if (response.status === 428 && result.code === "mfa_required") {
-        setMfaRequired(true);
-      }
-      setError(result.error || "The invitation could not be revoked.");
+    if (!ok) {
+      setError(verificationCancelled ? "" : result.error || "The invitation could not be revoked.");
       return;
     }
 
@@ -193,18 +182,14 @@ export default function TeamSettingsPage() {
     setError("");
     setMessage("");
 
-    const response = await fetch("/api/team/invitations", {
+    const { ok, result, verificationCancelled } = await request("/api/team/invitations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ invitationId: id }),
     });
-    const result = await response.json().catch(() => ({}));
 
-    if (!response.ok) {
-      if (response.status === 428 && result.code === "mfa_required") {
-        setMfaRequired(true);
-      }
-      setError(result.error || "A fresh invitation could not be sent.");
+    if (!ok) {
+      setError(verificationCancelled ? "" : result.error || "A fresh invitation could not be sent.");
       setResendingInvitationId("");
       return;
     }
@@ -223,18 +208,14 @@ export default function TeamSettingsPage() {
 
     setError("");
     setMessage("");
-    const response = await fetch("/api/team/members", {
+    const { ok, result, verificationCancelled } = await request("/api/team/members", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ userId }),
     });
-    const result = await response.json().catch(() => ({}));
 
-    if (!response.ok) {
-      if (response.status === 428 && result.code === "mfa_required") {
-        setMfaRequired(true);
-      }
-      setError(result.error || "School access could not be removed.");
+    if (!ok) {
+      setError(verificationCancelled ? "" : result.error || "School access could not be removed.");
       return;
     }
 
@@ -245,6 +226,7 @@ export default function TeamSettingsPage() {
 
   return (
     <main className="min-h-screen bg-slate-50">
+      {verificationOpen && <AuthenticatorDialog onFinish={finishVerification} />}
       <OasisHeader />
 
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-8">
@@ -287,12 +269,13 @@ export default function TeamSettingsPage() {
               <p className="mt-1 text-sm leading-6 text-amber-900">
                 Team and permission changes are protected by an authenticator code.
               </p>
-              <Link
-                href="/?panel=settings"
+              <button
+                type="button"
+                onClick={() => void loadTeam()}
                 className="mt-3 inline-flex rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
               >
-                Open account security
-              </Link>
+                Verify to continue
+              </button>
             </div>
           )}
 

@@ -2,16 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import AccountModal from "@/app/components/AccountModal";
 import LeuvenIcon from "@/app/components/LeuvenIcon";
+import WorkspaceIcon from "@/app/components/WorkspaceIcon";
 import ClassActionModals, {
   type ClassActionPanel,
 } from "@/app/components/ClassActionModals";
 import ObservationInboxModal from "@/app/components/ObservationInboxModal";
 import { usePwaInstall } from "@/app/components/PwaInstallProvider";
-import { appearanceOptions, getAppearance, saveAppearance, subscribeToAppearance } from "@/lib/appearance";
+import AppearanceToggle from "@/app/components/AppearanceToggle";
 import { inboxBadgeLabel } from "@/lib/observation-inbox";
 import { createClient as createBrowserSupabaseClient } from "@/lib/supabase/client";
 
@@ -62,12 +63,6 @@ function panelHref(panel: string, selectedLearnerIds: string[]) {
   }
 
   return `/?${params.toString()}`;
-}
-
-function iconClasses(active: boolean) {
-  return `h-5 w-5 object-contain transition ${
-    active ? "invert" : "group-active:invert"
-  }`;
 }
 
 function actionButtonClasses(active: boolean) {
@@ -127,7 +122,7 @@ function ToolMenuContent({ icon, label, description }: { icon: ToolIcon; label: 
   return <>
     <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 text-slate-500 transition group-hover/tool:border-cyan-200 group-hover/tool:bg-white group-hover/tool:text-cyan-700">
       {icon === "leuven" ? <LeuvenIcon className="h-5 w-5" /> : icon === "learner" || icon === "classroom" || icon === "attainment" ? (
-        <Image src={icon === "learner" ? "/learner-intelligence-brain.png" : icon === "classroom" ? "/classroom-insights-eye.png" : "/class-attainment-icon.png"} alt="" width={128} height={128} loading="eager" className="h-5 w-5 object-contain opacity-70" />
+        <WorkspaceIcon icon={icon} />
       ) : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-[19px] w-[19px]"><path d={paths[icon]} /></svg>}
     </span>
     <span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-5 text-slate-800">{label}</span>{description && <span className="mt-0.5 block text-xs leading-4 text-slate-500">{description}</span>}</span>
@@ -354,7 +349,6 @@ export default function OasisHeader({
   }, []);
 
   const classActive = activePage === "class";
-  const appearance = useSyncExternalStore(subscribeToAppearance, getAppearance, () => "light");
   const learnerIntelligenceActive = activePage === "learner-intelligence";
   const classroomInsightsActive = activePage === "classroom-insights";
   const classAttainmentActive = activePage === "class-attainment";
@@ -401,14 +395,7 @@ export default function OasisHeader({
                 aria-current={learnerIntelligenceActive ? "page" : undefined}
                 className={`${actionButtonClasses(learnerIntelligenceActive)} hidden md:flex`}
               >
-                <Image
-                  src="/learner-intelligence-brain.png"
-                  alt=""
-                  width={128}
-                  height={128}
-                  className={iconClasses(learnerIntelligenceActive)}
-                  aria-hidden="true"
-                />
+                <WorkspaceIcon icon="learner" />
                 <HeaderTooltip label="Learner Insight" />
               </Link>
 
@@ -418,14 +405,7 @@ export default function OasisHeader({
                 aria-current={classroomInsightsActive ? "page" : undefined}
                 className={`${actionButtonClasses(classroomInsightsActive)} hidden md:flex`}
               >
-                <Image
-                  src="/classroom-insights-eye.png"
-                  alt=""
-                  width={128}
-                  height={128}
-                  className={iconClasses(classroomInsightsActive)}
-                  aria-hidden="true"
-                />
+                <WorkspaceIcon icon="classroom" />
                 <HeaderTooltip label="Classroom Intelligence" />
               </Link>
 
@@ -435,14 +415,7 @@ export default function OasisHeader({
                 aria-current={classAttainmentActive ? "page" : undefined}
                 className={`${actionButtonClasses(classAttainmentActive)} hidden md:flex`}
               >
-                <Image
-                  src="/class-attainment-icon.png"
-                  alt=""
-                  width={128}
-                  height={128}
-                  className={iconClasses(classAttainmentActive)}
-                  aria-hidden="true"
-                />
+                <WorkspaceIcon icon="attainment" />
                 <HeaderTooltip label="Class Attainment" />
               </Link>
 
@@ -591,23 +564,9 @@ export default function OasisHeader({
                   {accountName || accountEmail || "My account"}
                 </p>
 
-                <div role="group" aria-label="Appearance" className="border-b border-slate-100 pb-1">
-                  <p className="px-3 pt-2 text-xs font-semibold text-slate-500">Appearance</p>
-                  {appearanceOptions.map(({ value, label }) => (
-                    <button
-                      key={value}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={appearance === value}
-                      onClick={() => saveAppearance(value)}
-                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm hover:bg-slate-50 ${
-                        appearance === value ? "font-semibold text-cyan-800" : "font-medium text-slate-700"
-                      }`}
-                    >
-                      {label}
-                      {appearance === value && <span aria-hidden="true">✓</span>}
-                    </button>
-                  ))}
+                <div role="group" aria-label="Appearance" className="space-y-2 border-b border-slate-100 px-3 py-2">
+                  <p className="text-xs font-semibold text-slate-500">Appearance</p>
+                  <AppearanceToggle inMenu />
                 </div>
 
                 {hasClass && (

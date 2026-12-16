@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import WorkspaceIcon from "@/app/components/WorkspaceIcon";
 import { useClassAccessRedirect } from "@/app/components/useClassAccessRedirect";
 import { createFrameworkAreaResolver } from "@/lib/framework-area-matching";
 import { getLearnerInitials } from "@/lib/learner-privacy";
@@ -128,25 +128,6 @@ const PREK_ENVIRONMENTS: EnvironmentDefinition[] = [
       "Add a short visual sequence and meaningful helper roles so children can anticipate, manage and explain the routine independently.",
   },
 ];
-
-function EyeIcon({
-  className = "h-5 w-5",
-  inverted = false,
-}: {
-  className?: string;
-  inverted?: boolean;
-}) {
-  return (
-    <Image
-      src="/classroom-insights-eye.png"
-      alt=""
-      width={128}
-      height={128}
-      className={`${className} object-contain ${inverted ? "invert" : ""}`}
-      aria-hidden="true"
-    />
-  );
-}
 
 function observationDate(entry: Observation) {
   const rawDate = entry.observation_date || entry.created_at;
@@ -576,7 +557,7 @@ export default function ClassroomInsightsPage() {
           <div className="border-b border-slate-100 bg-gradient-to-r from-cyan-50 via-white to-indigo-50 px-6 py-8 sm:px-8">
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white">
-                <EyeIcon className="h-7 w-7" inverted />
+                <WorkspaceIcon icon="classroom" className="h-7 w-7" />
               </div>
               <div>
                 <p className="text-sm font-semibold text-cyan-700">

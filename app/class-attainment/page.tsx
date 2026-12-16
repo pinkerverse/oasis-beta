@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 
+import WorkspaceIcon from "@/app/components/WorkspaceIcon";
 import { useClassAccessRedirect } from "@/app/components/useClassAccessRedirect";
 import { createFrameworkAreaResolver } from "@/lib/framework-area-matching";
 import { getLearnerInitials } from "@/lib/learner-privacy";
@@ -441,15 +441,8 @@ export default function ClassAttainmentPage() {
         <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg">
           <div className="border-b border-slate-100 bg-gradient-to-r from-cyan-50 via-white to-indigo-50 px-6 py-8 sm:px-8">
             <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-900">
-                <Image
-                  src="/class-attainment-icon.png"
-                  alt=""
-                  width={28}
-                  height={28}
-                  className="invert"
-                  aria-hidden="true"
-                />
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white">
+                <WorkspaceIcon icon="attainment" className="h-7 w-7" />
               </div>
               <div>
                 <p className="text-sm font-semibold text-cyan-700">

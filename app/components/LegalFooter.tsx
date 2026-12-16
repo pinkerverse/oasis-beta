@@ -1,5 +1,5 @@
 import Link from "next/link";
-import AppearanceSelect from "@/app/components/AppearanceSelect";
+import AppearanceToggle from "@/app/components/AppearanceToggle";
 
 export default function LegalFooter() {
   return (
@@ -20,7 +20,7 @@ export default function LegalFooter() {
             Terms of Use
           </Link>
         </nav>
-        <AppearanceSelect />
+        <AppearanceToggle />
       </div>
     </footer>
   );

@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+
+import AuthenticatorDialog from "@/app/components/AuthenticatorDialog";
+import useProtectedRequest from "@/app/components/useProtectedRequest";
 import { closeModalOnBackdropPress } from "@/lib/modal-backdrop";
 
 type AccountMode = "teacher" | "school_admin" | "both";
@@ -73,6 +76,7 @@ export default function BetaAccessDashboard() {
   const [data, setData] = useState<DashboardData>(EMPTY_DATA);
   const [tab, setTab] = useState<Tab>("requests");
   const [loading, setLoading] = useState(true);
+  const { request, verificationOpen, finishVerification } = useProtectedRequest();
   const [mfaRequired, setMfaRequired] = useState(false);
   const [workingId, setWorkingId] = useState("");
   const [error, setError] = useState("");
@@ -87,16 +91,13 @@ export default function BetaAccessDashboard() {
 
   const loadData = useCallback(async () => {
     setLoading(true);
-    const response = await fetch("/api/platform/beta-access", {
+    const { ok, result, verificationRequired } = await request("/api/platform/beta-access", {
       cache: "no-store",
     });
-    const result = await response.json().catch(() => ({}));
 
-    if (!response.ok) {
-      if (response.status === 428 && result.code === "mfa_required") {
-        setMfaRequired(true);
-      }
-      setError(result.error || "Beta access could not be loaded.");
+    if (!ok) {
+      setMfaRequired(verificationRequired);
+      setError(verificationRequired ? "" : result.error || "Beta access could not be loaded.");
       setLoading(false);
       return;
     }
@@ -104,7 +105,7 @@ export default function BetaAccessDashboard() {
     setMfaRequired(false);
     setData(result as DashboardData);
     setLoading(false);
-  }, []);
+  }, [request]);
 
   useEffect(() => {
     void Promise.resolve().then(loadData);
@@ -153,7 +154,7 @@ export default function BetaAccessDashboard() {
     setError("");
     setMessage("");
 
-    const response = await fetch("/api/platform/beta-access", {
+    const { ok, result, verificationCancelled } = await request("/api/platform/beta-access", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -165,13 +166,9 @@ export default function BetaAccessDashboard() {
         personalMessage,
       }),
     });
-    const result = await response.json().catch(() => ({}));
 
-    if (!response.ok) {
-      if (response.status === 428 && result.code === "mfa_required") {
-        setMfaRequired(true);
-      }
-      setError(result.error || "The invitation could not be sent.");
+    if (!ok) {
+      setError(verificationCancelled ? "" : result.error || "The invitation could not be sent.");
       setWorkingId("");
       return;
     }
@@ -187,18 +184,14 @@ export default function BetaAccessDashboard() {
     setWorkingId(invitationId);
     setError("");
     setMessage("");
-    const response = await fetch("/api/platform/beta-access", {
+    const { ok, result, verificationCancelled } = await request("/api/platform/beta-access", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ invitationId }),
     });
-    const result = await response.json().catch(() => ({}));
 
-    if (!response.ok) {
-      if (response.status === 428 && result.code === "mfa_required") {
-        setMfaRequired(true);
-      }
-      setError(result.error || "The invitation could not be resent.");
+    if (!ok) {
+      setError(verificationCancelled ? "" : result.error || "The invitation could not be resent.");
     } else {
       setMessage(result.message || "A fresh invitation was sent.");
       await loadData();
@@ -214,18 +207,14 @@ export default function BetaAccessDashboard() {
     setWorkingId(id);
     setError("");
     setMessage("");
-    const response = await fetch("/api/platform/beta-access", {
+    const { ok, result, verificationCancelled } = await request("/api/platform/beta-access", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(values),
     });
-    const result = await response.json().catch(() => ({}));
 
-    if (!response.ok) {
-      if (response.status === 428 && result.code === "mfa_required") {
-        setMfaRequired(true);
-      }
-      setError(result.error || "That item could not be updated.");
+    if (!ok) {
+      setError(verificationCancelled ? "" : result.error || "That item could not be updated.");
     } else {
       setMessage(values.invitationId ? "Invitation revoked." : "Request closed.");
       await loadData();
@@ -245,6 +234,7 @@ export default function BetaAccessDashboard() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
+      {verificationOpen && <AuthenticatorDialog onFinish={finishVerification} />}
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-cyan-800">
@@ -284,12 +274,13 @@ export default function BetaAccessDashboard() {
           <p className="mt-1 text-sm leading-6 text-amber-900">
             This protects beta invitations and access decisions even if a password is compromised.
           </p>
-          <Link
-            href="/?panel=settings"
+          <button
+            type="button"
+            onClick={() => void loadData()}
             className="mt-3 inline-flex rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
           >
-            Open account security
-          </Link>
+            Verify to continue
+          </button>
         </section>
       )}
 
@@ -488,6 +479,7 @@ export default function BetaAccessDashboard() {
 
       {showInvite && (
         <div
+          inert={verificationOpen}
           onPointerDown={(event) => closeModalOnBackdropPress(event, () => setShowInvite(false))}
           className="oasis-modal-backdrop fixed inset-0 z-50 flex justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
           role="dialog"
