@@ -370,13 +370,15 @@ export default function OasisHeader({
           aria-label="Back to OASIS dashboard"
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 sm:h-11 sm:w-11"
         >
-          <Image
-            src="/icons/oasis-192.png"
-            alt=""
-            width={44}
-            height={44}
-            className="h-full w-full"
-          />
+          <span className="oasis-header-icon relative block h-full w-full overflow-hidden rounded-xl">
+            <Image
+              src="/icons/oasis-192.png"
+              alt=""
+              width={44}
+              height={44}
+              className="h-full w-full"
+            />
+          </span>
         </Link>
 
         <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-1.5">

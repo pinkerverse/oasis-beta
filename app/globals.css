@@ -21,6 +21,92 @@ body {
   overflow-x: clip;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .oasis-appearance-toggle:active .oasis-appearance-thumb {
+    scale: 1.08 0.84;
+  }
+
+  .oasis-header-icon::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, rgb(163 247 234 / 55%), transparent 66%);
+    opacity: 0;
+    animation: oasis-icon-shimmer 8s ease-in-out infinite;
+  }
+
+  @keyframes oasis-icon-shimmer {
+    0%, 18% { opacity: 0; transform: translate(-70%, 45%) rotate(-28deg) scale(0.65, 1.25); }
+    31% { opacity: 0.6; }
+    52%, 100% { opacity: 0; transform: translate(65%, -42%) rotate(-12deg) scale(1.25, 0.68); }
+  }
+
+  .oasis-appearance-toggle[data-appearance-reveal] .oasis-appearance-thumb {
+    view-transition-name: oasis-appearance-thumb;
+    transition: none;
+    scale: none;
+  }
+
+  .oasis-appearance-toggle[data-appearance-reveal] .oasis-appearance-labels {
+    view-transition-name: oasis-appearance-labels;
+  }
+
+  html[data-appearance-reveal]::view-transition-image-pair(root) {
+    isolation: auto;
+  }
+
+  html[data-appearance-reveal]::view-transition-old(root),
+  html[data-appearance-reveal]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  html[data-appearance-reveal]::view-transition-new(root) {
+    z-index: 1;
+    animation: oasis-appearance-ink 640ms cubic-bezier(0.32, 0.05, 0.26, 1) both;
+  }
+
+  html[data-appearance-reveal]::view-transition-group(oasis-appearance-thumb) {
+    z-index: 2;
+    animation-duration: 460ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+
+  html[data-appearance-reveal]::view-transition-old(oasis-appearance-thumb),
+  html[data-appearance-reveal]::view-transition-old(oasis-appearance-labels) {
+    display: none;
+  }
+
+  html[data-appearance-reveal]::view-transition-new(oasis-appearance-thumb) {
+    animation: oasis-appearance-squash 460ms ease-out both;
+  }
+
+  html[data-appearance-reveal]::view-transition-group(oasis-appearance-labels) {
+    z-index: 3;
+  }
+
+  html[data-appearance-reveal]::view-transition-new(oasis-appearance-labels) {
+    animation: none;
+  }
+
+  @keyframes oasis-appearance-ink {
+    from { clip-path: ellipse(0 0 at var(--oasis-ink-x) var(--oasis-ink-y)); }
+    42% {
+      clip-path: ellipse(calc(var(--oasis-ink-radius) * 0.52) calc(var(--oasis-ink-radius) * 0.64)
+        at var(--oasis-ink-x) var(--oasis-ink-y));
+    }
+    to { clip-path: ellipse(var(--oasis-ink-radius) var(--oasis-ink-radius) at var(--oasis-ink-x) var(--oasis-ink-y)); }
+  }
+
+  @keyframes oasis-appearance-squash {
+    0% { scale: 1 1; }
+    26% { scale: 1.15 0.82; }
+    64% { scale: 0.96 1.05; }
+    100% { scale: 1 1; }
+  }
+}
+
 .oasis-install-fab {
   display: none;
 }
