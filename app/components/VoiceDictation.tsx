@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { focusObservationPrivacyWarning } from "@/app/components/ObservationPrivacyWarning";
+import { animateHeaderEntrance } from "@/app/components/header-panel-motion";
 import useModalFocus from "@/app/components/useModalFocus";
 
 import {
@@ -409,7 +410,13 @@ export default function VoiceDictation({
     <div ref={rootRef} className="absolute right-3 top-3 z-30">
       <button
         type="button"
-        onClick={() => setExpanded((current) => !current)}
+        onClick={(event) => {
+          if (observation && !expanded) {
+            animateHeaderEntrance(event.currentTarget, { dialogId: panelId });
+            event.currentTarget.focus({ preventScroll: true });
+          }
+          setExpanded((current) => !current);
+        }}
         disabled={disabled || busy}
         aria-expanded={expanded}
         aria-controls={panelId}

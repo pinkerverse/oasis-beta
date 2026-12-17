@@ -19,13 +19,18 @@ export type HeaderPanel = keyof typeof panelSelectors;
 
 let cancelPendingEntrance: (() => void) | undefined;
 
-export function animateHeaderEntrance(trigger: HTMLElement, target: HeaderPanel | { menuId: string }) {
+export function animateHeaderEntrance(
+  trigger: HTMLElement,
+  target: HeaderPanel | { menuId: string } | { dialogId: string }
+) {
   cancelPendingEntrance?.();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   if (reducedMotion.matches || typeof trigger.animate !== "function") return;
 
-  const selector = typeof target === "string" ? panelSelectors[target] : `#${CSS.escape(target.menuId)}`;
-  const isMenu = typeof target !== "string";
+  const selector = typeof target === "string"
+    ? panelSelectors[target]
+    : `#${CSS.escape("menuId" in target ? target.menuId : target.dialogId)}`;
+  const isMenu = typeof target !== "string" && "menuId" in target;
   const source = trigger.getBoundingClientRect();
   const sourceX = source.left + source.width / 2;
   const sourceY = isMenu ? source.bottom : source.top + source.height / 2;
