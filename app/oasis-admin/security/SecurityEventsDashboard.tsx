@@ -1,5 +1,6 @@
 "use client";
 
+import OasisLoading from "@/app/components/OasisLoading";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -62,6 +63,13 @@ export default function SecurityEventsDashboard() {
   useEffect(() => {
     void Promise.resolve().then(loadEvents);
   }, [loadEvents]);
+
+  if (loading) return (
+    <>
+      {verificationOpen && <AuthenticatorDialog onFinish={finishVerification} />}
+      <OasisLoading page label="Loading security activity…" />
+    </>
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
@@ -128,9 +136,7 @@ export default function SecurityEventsDashboard() {
           <div className="border-b border-slate-200 px-5 py-4">
             <h2 className="text-lg font-bold text-slate-900">Recent events</h2>
           </div>
-          {loading ? (
-            <p className="p-8 text-center text-sm text-slate-500">Loading security activity…</p>
-          ) : events.length === 0 ? (
+          {events.length === 0 ? (
             <p className="p-8 text-center text-sm text-slate-500">
               No OASIS administrator events have been recorded yet.
             </p>

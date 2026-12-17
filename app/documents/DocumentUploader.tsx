@@ -1,5 +1,6 @@
 "use client";
 
+import OasisLoading from "@/app/components/OasisLoading";
 import { useEffect, useRef, useState } from "react";
 import OasisHeader from "@/app/components/OasisHeader";
 import DialogCloseButton from "@/app/components/DialogCloseButton";
@@ -340,6 +341,10 @@ export default function DocumentUploader({ modal = false, initialLearnerId = "",
     const learner = learners.find((item) => item.id === section.learnerId);
     return learner?.label || (section.sourceLabel === "Unidentified learner" ? "Learner not matched yet" : section.sourceLabel);
   }
+  if (loading && !modal && loadAttempt === 0) {
+    return <><OasisHeader /><OasisLoading page label="Loading documents…" /></>;
+  }
+
   return <div onPointerDown={modal ? (event) => closeModalOnBackdropPress(event, requestClose) : undefined} className={modal ? "oasis-modal-backdrop fixed inset-0 z-[70] flex justify-center bg-black/30 p-3 text-slate-900 backdrop-blur-sm sm:p-6" : "min-h-screen bg-slate-50 text-slate-900"}>
     {!modal && <OasisHeader />}
     <main ref={focusRef} role={modal ? "dialog" : undefined} aria-modal={modal ? "true" : undefined} aria-labelledby={modal ? "document-upload-title" : undefined} className={modal ? "oasis-modal-surface w-full min-w-0 max-w-6xl space-y-6 rounded-3xl bg-white p-5 shadow-2xl [overflow-wrap:anywhere] sm:p-8" : "mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 [overflow-wrap:anywhere]"}>
@@ -401,7 +406,7 @@ export default function DocumentUploader({ modal = false, initialLearnerId = "",
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4"><h2 ref={documentsHeading} tabIndex={-1} className="text-xl font-bold">Your documents</h2>
           <label className="text-sm">Learner<select value={filter} onChange={(event) => setFilter(event.target.value)} className={`${input} mt-1`}><option value="">All learners and review drafts</option>{learners.map((learner) => <option key={learner.id} value={learner.id}>{learner.label} · {learner.className}</option>)}</select></label>
         </div>
-        {loading ? <p role="status" className="text-sm text-slate-500">Loading documents…</p> : loadError ? <div className="space-y-3">
+        {loading ? <OasisLoading compact label="Loading documents…" /> : loadError ? <div className="space-y-3">
           <p role="alert" className={actionError}>Could not load your documents. {loadError}</p>
           <button type="button" className={button} onClick={() => {
             documentsHeading.current?.focus({ preventScroll: true });

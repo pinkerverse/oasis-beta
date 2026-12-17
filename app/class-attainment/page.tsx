@@ -436,6 +436,8 @@ export default function ClassAttainmentPage() {
     });
   }
 
+  if (loading) return <OasisLoading page label="Loading Class Attainment…" />;
+
   return (
     <main className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 px-4 pb-12 sm:px-8">
       <div className="mx-auto max-w-7xl pt-10">
@@ -464,9 +466,7 @@ export default function ClassAttainmentPage() {
             </div>
           </div>
 
-          {loading ? (
-            <OasisLoading label="Loading Class Attainment…" />
-          ) : error ? (
+          {error ? (
             <div className="p-6 sm:p-8">
               <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
                 <p className="font-bold">Class attainment could not be loaded</p>

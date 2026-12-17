@@ -1,5 +1,6 @@
 "use client";
 
+import OasisLoading from "@/app/components/OasisLoading";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -177,6 +178,8 @@ export default function AcceptInvitationPage() {
     }
   }
 
+  if (checkingInvitation) return <OasisLoading page label="Checking your invitation…" />;
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-cyan-50 via-slate-50 to-indigo-100 px-5 py-10">
       <div className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl">
@@ -195,21 +198,15 @@ export default function AcceptInvitationPage() {
 
         <div className="px-7 pb-8 pt-6">
           <p className="text-sm font-semibold text-cyan-800">
-            {checkingInvitation
-              ? "Checking invitation"
-              : invitationAvailable
-                ? "Invitation accepted"
-                : "Invitation unavailable"}
+            {invitationAvailable ? "Invitation accepted" : "Invitation unavailable"}
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">
-            {checkingInvitation || invitationAvailable
+            {invitationAvailable
               ? "Welcome to OASIS"
               : "This invitation cannot be used"}
           </h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            {checkingInvitation
-              ? "Confirming what your invitation includes…"
-              : !invitationAvailable
+            {!invitationAvailable
                 ? "It may have expired, been replaced, or been revoked. Ask the person who invited you to send a fresh invitation."
                 : schoolName
               ? invitationKind === "platform-beta"
@@ -337,10 +334,10 @@ export default function AcceptInvitationPage() {
 
             <button
               type="submit"
-              disabled={loading || checkingInvitation}
+              disabled={loading}
               className="w-full rounded-xl bg-slate-900 px-4 py-3 font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {loading || checkingInvitation
+              {loading
                 ? "Preparing OASIS…"
                 : schoolName
                   ? invitationKind === "platform-beta"
@@ -351,14 +348,14 @@ export default function AcceptInvitationPage() {
                   : "Continue to school setup"}
             </button>
           </form>
-          ) : !checkingInvitation ? (
+          ) : (
             <Link
               href="/login"
               className="mt-6 block w-full rounded-xl bg-slate-900 px-4 py-3 text-center font-semibold text-white"
             >
               Return to OASIS sign in
             </Link>
-          ) : null}
+          )}
         </div>
       </div>
     </main>

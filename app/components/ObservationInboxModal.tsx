@@ -1,5 +1,6 @@
 "use client";
 
+import OasisLoading from "@/app/components/OasisLoading";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useModalFocus from "@/app/components/useModalFocus";
@@ -671,6 +672,11 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
         </header>
         <span role="status" className="sr-only">{copiedId ? "Observation copied." : ""}</span>
 
+        {loading ? (
+          <div className="grid min-h-0 flex-1 place-items-center overflow-y-auto">
+            <OasisLoading label="Loading Observation Inbox…" />
+          </div>
+        ) : (
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7">
           <div className="space-y-4">
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -724,9 +730,7 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
                 </button>
               </div>
             )}
-            {loading ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">Loading observations…</div>
-            ) : filtered.length === 0 ? (
+            {filtered.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><Icon name="inbox" className="mx-auto h-8 w-8 text-slate-300" /><p className="mt-3 font-semibold text-slate-800">No observations in this view</p><p className="mt-1 text-sm text-slate-500">Try another date, status, or learner.</p></div>
             ) : (
               <div className="space-y-3">
@@ -797,6 +801,7 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
             )}
           </div>
         </div>
+        )}
       </section>
     </div>
     {learningReview && (

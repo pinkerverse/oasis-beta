@@ -18,8 +18,8 @@ export default function OasisLoading({ label, page = false, compact = false }: {
   );
 
   return page ? (
-    <main className="grid min-h-[calc(100svh-6rem)] place-items-center bg-slate-50">
+    <div className="grid min-h-[calc(100svh-6rem)] place-items-center bg-slate-50">
       {indicator}
-    </main>
+    </div>
   ) : indicator;
 }

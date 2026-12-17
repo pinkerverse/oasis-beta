@@ -1,5 +1,6 @@
 "use client";
 
+import OasisLoading from "@/app/components/OasisLoading";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -203,6 +204,7 @@ export default function AcademicYearSettingsPage() {
         settingsActive
       />
 
+      {loading ? <OasisLoading page label="Loading the school calendar…" /> : (
       <div className="mx-auto max-w-6xl pt-10">
         <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg">
           <div className="border-b border-slate-100 bg-gradient-to-r from-cyan-50 via-white to-indigo-50 px-6 py-8 sm:px-8">
@@ -218,12 +220,7 @@ export default function AcademicYearSettingsPage() {
           </div>
 
           <div className="p-6 sm:p-8">
-            {loading ? (
-              <div className="space-y-4">
-                <div className="h-20 animate-pulse rounded-2xl bg-slate-100" />
-                <div className="h-36 animate-pulse rounded-2xl bg-slate-100" />
-              </div>
-            ) : error && !academicYearName ? (
+            {error && !academicYearName ? (
               <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm font-medium text-red-700">
                 {error}
               </div>
@@ -381,6 +378,7 @@ export default function AcademicYearSettingsPage() {
           </div>
         </section>
       </div>
+      )}
     </main>
   );
 }

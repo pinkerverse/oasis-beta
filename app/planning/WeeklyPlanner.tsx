@@ -37,6 +37,7 @@ export default function WeeklyPlanner({ initialWeek }: { initialWeek?: string })
   const [context, setContext] = useState<PlanningContext | null>(null);
   const [contextError, setContextError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [initialWeekLoaded, setInitialWeekLoaded] = useState(false);
   const [revision, setRevision] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -84,7 +85,12 @@ export default function WeeklyPlanner({ initialWeek }: { initialWeek?: string })
       const loaded = parsePlan(data.plan);
       planRef.current = loaded; setPlan(loaded); setRevision(data.revision);
     }).catch((cause) => { if (!abort.signal.aborted) setError(cause.message || "The week could not be loaded."); })
-      .finally(() => { if (!abort.signal.aborted) setLoading(false); });
+      .finally(() => {
+        if (!abort.signal.aborted) {
+          setLoading(false);
+          setInitialWeekLoaded(true);
+        }
+      });
     return () => abort.abort();
   }, [week]);
 
@@ -232,6 +238,8 @@ export default function WeeklyPlanner({ initialWeek }: { initialWeek?: string })
   }
   const ideaEntry = plan.entries.find((entry) => entry.id === ideasFor);
 
+  if (!initialWeekLoaded) return <OasisLoading page label="Loading your week…" />;
+
   return <main className="min-h-screen overflow-x-clip bg-gradient-to-b from-slate-50 to-slate-100 px-4 pb-12 text-slate-900 sm:px-8">
     <div className="mx-auto max-w-7xl pt-10">
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg">
@@ -265,7 +273,7 @@ export default function WeeklyPlanner({ initialWeek }: { initialWeek?: string })
           {error && <p role="alert" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error}</p>}
           {contextError && <p role="alert" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{contextError}</p>}
           {context?.preview && <p className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">Local preview: your full active framework and live activity suggestions. Coverage numbers are illustrative, not your class data. Plans here are temporary.</p>}
-          {loading ? <OasisLoading label="Loading your week…" /> : <>
+          {loading ? <OasisLoading compact label="Loading your week…" /> : <>
         {plan.entries.length > 0 && <p className="mt-5 text-xs text-slate-500"><span className="hidden md:inline">Drag an activity by its top handle to another weekday. An occupied day swaps automatically.</span><span className="md:hidden">Use the move control to move an activity. An occupied day swaps automatically.</span></p>}
         <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-5">
           {PLAN_DAYS.map((day, index) => {

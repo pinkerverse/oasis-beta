@@ -1,5 +1,6 @@
 "use client";
 
+import OasisLoading from "@/app/components/OasisLoading";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -81,6 +82,8 @@ export default function TeacherOnboardingPage() {
     }
   }
 
+  if (!context && !error) return <OasisLoading page label="Loading class setup…" />;
+
   return (
     <main className="min-h-screen bg-gradient-to-br from-cyan-50 via-slate-50 to-indigo-100 px-4 py-8">
       <div className="mx-auto max-w-4xl">
@@ -152,7 +155,7 @@ export default function TeacherOnboardingPage() {
           )}
 
           {!context ? (
-            !error && <p role="status" className="text-sm text-slate-600">Loading your class…</p>
+            null
           ) : context.shared ? (
             <section>
               <h2 className="text-xl font-bold text-slate-900">Confirm your class</h2>

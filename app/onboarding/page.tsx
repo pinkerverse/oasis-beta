@@ -1,5 +1,6 @@
 "use client";
 
+import OasisLoading from "@/app/components/OasisLoading";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -510,14 +511,8 @@ export default function OnboardingPage() {
   const currentStepName = actualStepNames[currentStep] ?? "Setup";
   const visibleStepIndex = Math.max(journeySteps.indexOf(currentStepName), 0);
 
-  if (checkingCompletion) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm text-slate-500">
-          Loading…
-        </p>
-      </main>
-    );
+  if (checkingCompletion || isLoading) {
+    return <OasisLoading page label="Loading school setup…" />;
   }
 
   return (
@@ -531,14 +526,10 @@ export default function OnboardingPage() {
           Set up your school
         </h1>
 
-        {!isLoading && <OnboardingProgress step={visibleStepIndex + 1} total={journeySteps.length} name={currentStepName} />}
+        <OnboardingProgress step={visibleStepIndex + 1} total={journeySteps.length} name={currentStepName} />
 
         <div className="mt-8 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
-          {isLoading ? (
-            <p className="text-sm text-slate-500">
-              Loading…
-            </p>
-          ) : currentStep === -1 ? (
+          {currentStep === -1 ? (
             <>
               <h2 className="text-xl font-semibold text-slate-900">
                 How will you use OASIS?

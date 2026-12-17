@@ -146,6 +146,7 @@ export default function LeuvenPage() {
     void load(); return () => controller.abort();
   }, [retry]);
   const learner = learners.find((item) => item.id === selected);
+  if (loading) return <OasisLoading page label="Loading Leuven scales…" />;
   return <main className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 px-4 pb-12 sm:px-8">
     <div className="mx-auto max-w-7xl space-y-6 pt-10">
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg">
@@ -168,7 +169,7 @@ export default function LeuvenPage() {
           </div>
         </div>
         <div className="p-6 sm:p-8">
-          {loading ? <OasisLoading label="Loading your class…" /> : error ? <div role="alert" className="text-sm text-red-800">{error}<button className={`${secondary} mt-3 block`} onClick={() => setRetry((n) => n + 1)}>Try again</button></div> : learners.length ? <fieldset>
+          {error ? <div role="alert" className="text-sm text-red-800">{error}<button className={`${secondary} mt-3 block`} onClick={() => setRetry((n) => n + 1)}>Try again</button></div> : learners.length ? <fieldset>
             <legend className="text-lg font-semibold text-slate-900">Choose a learner</legend>
             <p className="mt-1 text-sm text-slate-500">{learners.length} active learners</p>
             <div className="mt-6 flex flex-wrap gap-x-6 gap-y-5">

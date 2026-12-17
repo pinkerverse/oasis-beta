@@ -189,25 +189,18 @@ function ContextMessage({
 function LoadingModal({ panel, onClose }: { panel: ClassActionPanel; onClose: () => void }) {
   const copy =
     panel === "observation"
-      ? ["Add Observation", "Capture a learning moment using learner initials only."]
+      ? ["Add Observation", "Capture a learning moment using learner initials only.", "Loading Add Observation…"]
       : panel === "teacher-note"
-        ? ["Teacher Note", "Record a private developmental note."]
+        ? ["Teacher Note", "Record a private developmental note.", "Loading Teacher Note…"]
         : [
             "Today’s Focus",
             "See the next useful opportunities suggested by saved class evidence.",
+            "Loading Today’s Focus…",
           ];
 
   return (
     <ModalShell title={copy[0]} description={copy[1]} onClose={onClose} panel={panel}>
-      {panel === "focus" ? (
-        <OasisLoading label="Loading Today’s Focus…" />
-      ) : (
-        <div className="space-y-3 p-6 sm:p-8" aria-label="Loading class information">
-          <div className="h-12 animate-pulse rounded-2xl bg-slate-100" />
-          <div className="h-28 animate-pulse rounded-2xl bg-slate-100" />
-          <div className="h-12 w-40 animate-pulse rounded-xl bg-slate-100" />
-        </div>
-      )}
+      <OasisLoading label={copy[2]} />
     </ModalShell>
   );
 }

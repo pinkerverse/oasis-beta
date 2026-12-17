@@ -92,10 +92,9 @@ export default function SchoolOverviewPage() {
     <main className="min-h-screen bg-slate-50">
       <OasisHeader activePage="school-overview" />
 
+      {loading ? <OasisLoading page label="Loading School Overview…" /> : (
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
-        {loading ? (
-          <OasisLoading label="Loading School Overview…" />
-        ) : error && !overview ? (
+        {error && !overview ? (
           <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
             {error}
           </div>
@@ -244,6 +243,7 @@ export default function SchoolOverviewPage() {
           </>
         ) : null}
       </div>
+      )}
     </main>
   );
 }

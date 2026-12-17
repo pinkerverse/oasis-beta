@@ -551,6 +551,8 @@ export default function ClassroomInsightsPage() {
     (item) => item.count === 0
   );
 
+  if (loading) return <OasisLoading page label="Loading Classroom Intelligence…" />;
+
   return (
     <main className="min-h-screen min-w-0 overflow-x-hidden bg-gradient-to-b from-slate-50 to-slate-100 px-4 pb-12 sm:px-8">
       <div className="mx-auto w-full min-w-0 max-w-7xl pt-10">
@@ -579,9 +581,7 @@ export default function ClassroomInsightsPage() {
             </div>
           </div>
 
-          {loading ? (
-            <OasisLoading label="Loading Classroom Intelligence…" />
-          ) : error ? (
+          {error ? (
             <div className="p-6 sm:p-8">
               <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
                 <p className="font-bold">Classroom intelligence could not be loaded</p>

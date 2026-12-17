@@ -1,5 +1,6 @@
 "use client";
 
+import OasisLoading from "@/app/components/OasisLoading";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -232,6 +233,13 @@ export default function BetaAccessDashboard() {
     { value: "schools", label: "Started schools", count: acceptedInvitations.length },
   ];
 
+  if (loading) return (
+    <>
+      {verificationOpen && <AuthenticatorDialog onFinish={finishVerification} />}
+      <OasisLoading page label="Loading beta access…" />
+    </>
+  );
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
       {verificationOpen && <AuthenticatorDialog onFinish={finishVerification} />}
@@ -335,11 +343,7 @@ export default function BetaAccessDashboard() {
         </div>
 
         <div className="p-4 sm:p-6">
-          {loading ? (
-            <p className="py-12 text-center text-sm text-slate-500">
-              Loading beta access…
-            </p>
-          ) : tab === "requests" ? (
+          {tab === "requests" ? (
             openRequests.length ? (
               <div className="grid gap-4 lg:grid-cols-2">
                 {openRequests.map((request) => (

@@ -1,5 +1,6 @@
 "use client";
 
+import OasisLoading from "@/app/components/OasisLoading";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, useRef, useState } from "react";
@@ -517,11 +518,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <Suspense
-      fallback={
-        <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-cyan-50 via-slate-50 to-indigo-100">
-          <p className="text-sm font-medium text-slate-500">Loading OASIS…</p>
-        </main>
-      }
+      fallback={<OasisLoading page label="Loading OASIS…" />}
     >
       <LoginForm />
     </Suspense>

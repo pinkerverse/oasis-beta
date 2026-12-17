@@ -1149,6 +1149,8 @@ export default function LearnerIntelligencePage() {
     ...displayedIntelligence.independence,
   ].find((card) => card.evidence.length > 0);
 
+  if (learnersLoading) return <OasisLoading page label="Loading Learner Insight…" />;
+
   return (
     <main className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 px-4 pb-12 sm:px-8">
       <div className="mx-auto max-w-7xl pt-10">
@@ -1189,9 +1191,7 @@ export default function LearnerIntelligencePage() {
               )}
             </div>
 
-            {learnersLoading ? (
-              <OasisLoading label="Loading learners…" />
-            ) : learnersError ? (
+            {learnersError ? (
               <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
                 <p className="font-semibold">Learners could not be loaded</p>
                 <p className="mt-1">{learnersError}</p>
@@ -1283,7 +1283,7 @@ export default function LearnerIntelligencePage() {
         </section>
 
         <section className="mt-6">
-          {learnersLoading ? null : !selectedLearner ? (
+          {!selectedLearner ? (
             <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
                 <WorkspaceIcon icon="learner" className="h-7 w-7" />
@@ -1296,17 +1296,7 @@ export default function LearnerIntelligencePage() {
               </p>
             </div>
           ) : evidenceLoading ? (
-            <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
-              <div className="h-7 w-56 animate-pulse rounded bg-slate-100" />
-              <div className="mt-6 grid gap-4 sm:grid-cols-3">
-                {Array.from({ length: 3 }).map((_, index) => (
-                  <div
-                    key={index}
-                    className="h-28 animate-pulse rounded-2xl bg-slate-100"
-                  />
-                ))}
-              </div>
-            </div>
+            <OasisLoading compact label="Loading learner evidence…" />
           ) : evidenceError ? (
             <div className="rounded-3xl border border-red-200 bg-red-50 p-6 text-red-700 shadow-sm">
               <h2 className="font-bold">Evidence could not be loaded</h2>

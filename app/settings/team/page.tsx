@@ -1,5 +1,6 @@
 "use client";
 
+import OasisLoading from "@/app/components/OasisLoading";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -229,6 +230,7 @@ export default function TeamSettingsPage() {
       {verificationOpen && <AuthenticatorDialog onFinish={finishVerification} />}
       <OasisHeader />
 
+      {loading && !currentUserId ? <OasisLoading page label="Loading the school team…" /> : (
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -429,7 +431,7 @@ export default function TeamSettingsPage() {
           </h2>
 
           {loading ? (
-            <p className="mt-5 text-sm text-slate-500">Loading…</p>
+            <OasisLoading compact label="Refreshing invitations…" />
           ) : invitations.length === 0 ? (
             <p className="mt-5 text-sm text-slate-500">
               No class invitations have been sent yet.
@@ -482,6 +484,7 @@ export default function TeamSettingsPage() {
           )}
         </section>
       </div>
+      )}
     </main>
   );
 }
