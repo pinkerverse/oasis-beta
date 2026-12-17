@@ -8,6 +8,7 @@ import WorkspaceChrome from "@/app/components/WorkspaceChrome";
 import { appearanceScript } from "@/lib/appearance";
 
 import "./globals.css";
+import "./appearance-motion.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
