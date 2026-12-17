@@ -1,3 +1,9 @@
+@property --oasis-ink-progress {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .oasis-appearance-toggle:active .oasis-appearance-thumb {
     scale: 1.08 0.84;
@@ -41,7 +47,30 @@
 
   html[data-appearance-reveal]::view-transition-new(root) {
     z-index: 1;
-    animation: oasis-appearance-ink 640ms cubic-bezier(0.32, 0.05, 0.26, 1) both;
+    --ink-spread: calc(var(--oasis-ink-radius) * var(--oasis-ink-progress));
+    --ink-drift-x: calc(var(--oasis-ink-drift-x) * var(--oasis-ink-progress));
+    --ink-drift-y: calc(var(--oasis-ink-drift-y) * var(--oasis-ink-progress));
+    --ink-edge: max(0%, calc(100% - min(24px, var(--ink-spread))));
+    mask-image:
+      radial-gradient(
+        ellipse max(1px, var(--ink-spread)) max(1px, var(--ink-spread))
+        at calc(var(--oasis-ink-x) + var(--ink-drift-x) * 0.24)
+           calc(var(--oasis-ink-y) + var(--ink-drift-y) * 0.24),
+        black var(--ink-edge), transparent 100%
+      ),
+      radial-gradient(
+        ellipse max(1px, calc(var(--ink-spread) * 0.86)) max(1px, calc(var(--ink-spread) * 0.83))
+        at calc(var(--oasis-ink-x) + var(--ink-drift-x) * 1.1)
+           calc(var(--oasis-ink-y) - 16vh * var(--oasis-ink-progress)),
+        black var(--ink-edge), transparent 100%
+      ),
+      radial-gradient(
+        ellipse max(1px, calc(var(--ink-spread) * 0.68)) max(1px, calc(var(--ink-spread) * 0.94))
+        at calc(var(--oasis-ink-x) + var(--ink-drift-x) * 0.93)
+           calc(var(--oasis-ink-y) + 21vh * var(--oasis-ink-progress)),
+        black var(--ink-edge), transparent 100%
+      );
+    animation: oasis-appearance-ink 620ms cubic-bezier(0.24, 0.24, 0.55, 1) both;
   }
 
   html[data-appearance-reveal]::view-transition-group(oasis-appearance-thumb) {
@@ -68,12 +97,8 @@
   }
 
   @keyframes oasis-appearance-ink {
-    from { clip-path: ellipse(0 0 at var(--oasis-ink-x) var(--oasis-ink-y)); }
-    42% {
-      clip-path: ellipse(calc(var(--oasis-ink-radius) * 0.52) calc(var(--oasis-ink-radius) * 0.64)
-        at var(--oasis-ink-x) var(--oasis-ink-y));
-    }
-    to { clip-path: ellipse(var(--oasis-ink-radius) var(--oasis-ink-radius) at var(--oasis-ink-x) var(--oasis-ink-y)); }
+    from { --oasis-ink-progress: 0; }
+    to { --oasis-ink-progress: 1; }
   }
 
   @keyframes oasis-appearance-squash {

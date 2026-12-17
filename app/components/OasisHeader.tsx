@@ -105,11 +105,15 @@ function ClassIcon({ className = "h-5 w-5" }: { className?: string }) {
   );
 }
 
-const menuItemClasses = "block w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-600 disabled:cursor-not-allowed disabled:text-slate-400";
+const menuPanelClasses = "absolute right-0 top-full mt-2 max-h-[calc(100dvh-6rem-env(safe-area-inset-top))] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 shadow-xl";
+const menuRowClasses = "w-full rounded-xl px-3 py-2.5 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-slate-600";
+const menuItemClasses = `${menuRowClasses} font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400`;
+const menuSectionLabelClasses = "px-3 py-2 text-xs font-semibold text-slate-500";
+const menuDividerClasses = "mt-1 border-t border-slate-100 pt-1";
 
 type ToolPathIcon = "class" | "upload" | "report" | "ptc" | "note" | "settings" | "install";
 type ToolIcon = ToolPathIcon | "learner" | "classroom" | "attainment" | "leuven";
-const toolItemClasses = "group/tool flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-cyan-50/70 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-cyan-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent";
+const toolItemClasses = `${menuItemClasses} flex items-center gap-3 disabled:opacity-50 disabled:hover:bg-transparent`;
 
 function ToolMenuContent({ icon, label, description }: { icon: ToolIcon; label: string; description?: string }) {
   const paths: Record<ToolPathIcon, string> = {
@@ -122,13 +126,15 @@ function ToolMenuContent({ icon, label, description }: { icon: ToolIcon; label: 
     install: "M12 3v12m0 0 5-5m-5 5-5-5M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2",
   };
   return <>
-    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 text-slate-500 transition group-hover/tool:border-cyan-200 group-hover/tool:bg-white group-hover/tool:text-cyan-700">
-      {icon === "leuven" ? <LeuvenIcon className="h-5 w-5" /> : icon === "learner" || icon === "classroom" || icon === "attainment" ? (
-        <WorkspaceIcon icon={icon} />
-      ) : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-[19px] w-[19px]"><path d={paths[icon]} /></svg>}
+    <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-500">
+      {icon === "leuven" ? <LeuvenIcon className="h-4 w-4" /> : icon === "learner" || icon === "classroom" || icon === "attainment" ? (
+        <WorkspaceIcon icon={icon} className="h-4 w-4" />
+      ) : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><path d={paths[icon]} /></svg>}
     </span>
-    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-5 text-slate-800">{label}</span>{description && <span className="mt-0.5 block text-xs leading-4 text-slate-500">{description}</span>}</span>
-    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-3.5 w-3.5 shrink-0 text-slate-300 group-hover/tool:text-cyan-600"><path d="m6 4 4 4-4 4" /></svg>
+    <span className="min-w-0 flex-1">
+      <span className="block leading-5">{label}</span>
+      {description && <span className="mt-0.5 block text-xs font-normal leading-4 text-slate-500">{description}</span>}
+    </span>
   </>;
 }
 
@@ -536,23 +542,25 @@ export default function OasisHeader({
                 <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
                 <HeaderTooltip label="Tools" />
               </button>
-              {showToolsMenu && <nav id={toolsMenuId} aria-label="Class tools" className="absolute right-0 top-full mt-3 max-h-[min(75dvh,640px)] w-80 max-w-[calc(100vw-5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_12px_40px_-12px_rgba(15,23,42,0.24)]">
-                <div className="px-3 pb-2 pt-2"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-cyan-700">Classroom tools</p></div>
+              {showToolsMenu && <nav id={toolsMenuId} aria-label="Class tools" className={`${menuPanelClasses} w-80 max-w-[calc(100vw-5rem)]`}>
+                <p className={menuSectionLabelClasses}>Classroom tools</p>
                 <button type="button" aria-label="Upload documents" onClick={(event) => runPanelAction("documents", onUploadDocuments, event.currentTarget)} className={toolItemClasses}><ToolMenuContent icon="upload" label="Upload documents" description="Add private learner context" /></button>
-                <div className="mx-3 mb-2 mt-3 border-t border-slate-100 pt-3"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Reports & reflection</p></div>
+                <div className={menuDividerClasses}><p className={menuSectionLabelClasses}>Reports & reflection</p></div>
                 <button type="button" aria-label="PTC Notes" onClick={(event) => runPanelAction("ptc", onPTCNotes, event.currentTarget)} disabled={ptcNotesRequiresLearnerSelection && !hasLearnerSelection} className={toolItemClasses}><ToolMenuContent icon="ptc" label="PTC Notes" description={ptcNotesRequiresLearnerSelection && !hasLearnerSelection ? "Select a learner in My Class" : "Prepare conference summaries"} /></button>
                 <button type="button" aria-label="Report Helper" onClick={(event) => runPanelAction("report", onReportHelper, event.currentTarget)} className={toolItemClasses}><ToolMenuContent icon="report" label="Report Helper" description="Prepare and export mid-year reports" /></button>
                 <button type="button" aria-label="School report formats" onClick={(event) => runPanelAction("report-formats", onReportFormats, event.currentTarget)} className={toolItemClasses}><ToolMenuContent icon="settings" label="School report formats" description="Teach OASIS your required structure" /></button>
-                <div className="mt-2 border-t border-slate-100 pt-2 md:hidden">
+                <div className={`${menuDividerClasses} md:hidden`}>
                   <Link href="/" aria-current={classActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="class" label="Your Class" /></Link>
                   <button type="button" aria-label="Teacher Note" onClick={(event) => runPanelAction("teacher-note", onTeacherNote, event.currentTarget)} className={toolItemClasses}><ToolMenuContent icon="note" label="Teacher Note" /></button>
                   <Link href={learnerInsightHref} aria-current={learnerIntelligenceActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="learner" label="Learner Insight" /></Link>
                   <Link href="/classroom-insights" aria-current={classroomInsightsActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="classroom" label="Classroom Intelligence" /></Link>
                   <Link href="/class-attainment" aria-current={classAttainmentActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="attainment" label="Class Attainment" /></Link>
                 </div>
-                <div className="mt-2 border-t border-slate-100 pt-2"><Link href="/leuven" aria-current={activePage === "leuven" ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="leuven" label="Leuven scales" description="Optional wellbeing & involvement observations" /></Link></div>
-                <div className="mt-2 border-t border-slate-100 pt-2"><button type="button" aria-label="Settings" onClick={openSettings} className={toolItemClasses}><ToolMenuContent icon="settings" label="Settings" /></button></div>
-                {!isStandalone && <div className="mt-2 border-t border-slate-100 pt-2"><button type="button" aria-label="Install OASIS" onClick={openInstall} className={toolItemClasses}><ToolMenuContent icon="install" label="Install OASIS" description="Add OASIS to this device" /></button></div>}
+                <div className={menuDividerClasses}>
+                  <Link href="/leuven" aria-current={activePage === "leuven" ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="leuven" label="Leuven scales" description="Optional wellbeing & involvement observations" /></Link>
+                  <button type="button" aria-label="Settings" onClick={openSettings} className={toolItemClasses}><ToolMenuContent icon="settings" label="Settings" /></button>
+                  {!isStandalone && <button type="button" aria-label="Install OASIS" onClick={openInstall} className={toolItemClasses}><ToolMenuContent icon="install" label="Install OASIS" description="Add OASIS to this device" /></button>}
+                </div>
               </nav>}
             </div>
           )}
@@ -583,7 +591,7 @@ export default function OasisHeader({
               <div
                 id={profileMenuId}
                 role="menu"
-                className="absolute right-0 top-full mt-2 max-h-[calc(100dvh-6rem-env(safe-area-inset-top))] w-52 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
+                className={`${menuPanelClasses} w-52 max-w-[calc(100vw-2rem)]`}
               >
                 <p className="truncate border-b border-slate-100 px-3 py-2 text-xs text-slate-500">
                   {accountName || accountEmail || "My account"}
@@ -594,13 +602,13 @@ export default function OasisHeader({
                   <AppearanceToggle inMenu />
                 </div>
 
-                {schoolAdmin && <Link href="/school-overview" role="menuitem" aria-current={schoolOverviewActive ? "page" : undefined} onClick={() => setShowProfileMenu(false)} className={menuItemClasses}>School Overview</Link>}
+                {schoolAdmin && <Link href="/school-overview" role="menuitem" aria-current={schoolOverviewActive ? "page" : undefined} onClick={() => setShowProfileMenu(false)} className={`block ${menuItemClasses}`}>School Overview</Link>}
 
                 {platformOwner && (
                   <Link
                     href="/oasis-admin/beta-access"
                     role="menuitem"
-                    className="mt-1 block w-full rounded-xl bg-gradient-to-r from-cyan-50 to-indigo-50 px-3 py-2 text-left text-sm font-semibold text-cyan-900 hover:from-cyan-100 hover:to-indigo-100"
+                    className={`${menuRowClasses} block bg-gradient-to-r from-cyan-50 to-indigo-50 font-semibold text-cyan-900 hover:from-cyan-100 hover:to-indigo-100`}
                   >
                     OASIS Beta Access
                   </Link>
@@ -611,13 +619,13 @@ export default function OasisHeader({
                   role="menuitem"
                   aria-haspopup="dialog"
                   onClick={openAccount}
-                  className="mt-1 w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  className={menuItemClasses}
                 >
                   My account
                 </button>
 
                 {!isStandalone && (
-                  <button type="button" role="menuitem" onClick={openInstall} className="mt-1 w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50">
+                  <button type="button" role="menuitem" onClick={openInstall} className={menuItemClasses}>
                     Install OASIS
                   </button>
                 )}
@@ -626,7 +634,7 @@ export default function OasisHeader({
                   <button
                     type="submit"
                     role="menuitem"
-                    className="w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    className={menuItemClasses}
                   >
                     Sign out
                   </button>

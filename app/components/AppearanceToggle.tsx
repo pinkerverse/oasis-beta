@@ -30,10 +30,13 @@ function toggleAppearance(button: HTMLButtonElement) {
   const bounds = button.getBoundingClientRect();
   const x = bounds.left + bounds.width * (theme === "dark" ? 0.75 : 0.25);
   const y = bounds.top + bounds.height / 2;
-  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  // Let the feathered edge travel past the last corner before removing the snapshots.
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 32;
   root.style.setProperty("--oasis-ink-x", `${x}px`);
   root.style.setProperty("--oasis-ink-y", `${y}px`);
   root.style.setProperty("--oasis-ink-radius", `${Math.ceil(radius)}px`);
+  root.style.setProperty("--oasis-ink-drift-x", `${innerWidth / 2 - x}px`);
+  root.style.setProperty("--oasis-ink-drift-y", `${innerHeight / 2 - y}px`);
   root.dataset.appearanceReveal = "";
   button.dataset.appearanceReveal = "";
 
@@ -49,6 +52,8 @@ function toggleAppearance(button: HTMLButtonElement) {
     root.style.removeProperty("--oasis-ink-x");
     root.style.removeProperty("--oasis-ink-y");
     root.style.removeProperty("--oasis-ink-radius");
+    root.style.removeProperty("--oasis-ink-drift-x");
+    root.style.removeProperty("--oasis-ink-drift-y");
   }
 
   activeReveal = { theme, transition, clear };
