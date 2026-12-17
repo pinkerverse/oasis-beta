@@ -79,7 +79,8 @@ test("one root-level workspace header remains mounted during navigation", () => 
   assert.match(layout, /<WorkspaceChrome \/>/);
   assert.match(chrome, /const activePage = workspacePages\[pathname\]/);
   assert.match(chrome, /<OasisHeader/);
-  assert.match(dashboard, /if \(checkingOnboarding \|\| learnersLoading\) \{\s*return <OasisLoading page label="Loading My Class…"/);
+  assert.match(dashboard, /classEntryPending = checkingOnboarding \|\| learnersLoading/);
+  assert.match(dashboard, /if \(classEntryPending\) \{\s*return <OasisLoading page label="Loading My Class…"/);
   assert.match(sharedLoading, /role="status"/);
   assert.doesNotMatch(sharedLoading, /OasisHeader/);
   for (const loadingState of [

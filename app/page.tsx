@@ -247,6 +247,10 @@ export default function Home() {
 
   const [checkingOnboarding, setCheckingOnboarding] =
     useState(true);
+  const [pupils, setPupils] = useState<any[]>([]);
+  const [learnersLoading, setLearnersLoading] = useState(true);
+  const [learnersError, setLearnersError] = useState("");
+  const classEntryPending = checkingOnboarding || learnersLoading;
   const [savedToJournal, setSavedToJournal] = useState(false);
   const [savingQuickObservation, setSavingQuickObservation] = useState(false);
 
@@ -2486,15 +2490,18 @@ useEffect(() => {
 }, [loadAccount]);
 
   useEffect(() => {
+    const controller = new AbortController();
+
     async function checkOnboarding() {
+      let redirecting = false;
       try {
-        const [response, accountResponse] = await Promise.all([
-          fetch("/api/onboarding/status", { cache: "no-store" }),
-          fetch("/api/account", { cache: "no-store" }),
-        ]);
+        const response = await fetch("/api/onboarding/status?scope=class", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
 
         const result = await response.json().catch(() => ({}));
-        const account = await accountResponse.json().catch(() => ({}));
+        if (controller.signal.aborted) return;
 
         if (!response.ok) {
           console.error(
@@ -2505,33 +2512,29 @@ useEffect(() => {
           return;
         }
 
-        if (!result.completed) {
-          router.replace(result.resumePath || "/onboarding");
-          return;
-        }
-
-        if (
-          accountResponse.ok &&
-          account.isSchoolAdmin === true &&
-          account.hasClass !== true
-        ) {
-          router.replace("/school-overview");
-          return;
+        const destination = !result.completed
+          ? result.resumePath || "/onboarding"
+          : result.needsSchoolOverview ? "/school-overview" : null;
+        if (destination) {
+          router.replace(destination);
+          redirecting = true;
         }
       } catch (error) {
-        console.error(
-          "Onboarding status check failed:",
-          error
-        );
+        if (!controller.signal.aborted) {
+          console.error("Onboarding status check failed:", error);
+        }
       } finally {
-        setCheckingOnboarding(false);
+        if (!controller.signal.aborted && !redirecting) setCheckingOnboarding(false);
       }
     }
 
-    checkOnboarding();
+    void checkOnboarding();
+    return () => controller.abort();
   }, [router]);
 
 useEffect(() => {
+  if (classEntryPending) return;
+
   async function loadAssessmentSettings() {
     try {
       const response = await fetch(
@@ -2568,7 +2571,7 @@ useEffect(() => {
   }
 
   loadAssessmentSettings();
-}, []);
+}, [classEntryPending]);
 
     const showLearnerOverview = selectedChildren.length === 1;
 const learnerEvidencePending = showLearnerOverview && (
@@ -2581,10 +2584,6 @@ const learnerEvidenceFailed = showLearnerOverview && !learnerEvidencePending &&
 const learnerEvidenceReady = showLearnerOverview && !learnerEvidencePending && !learnerEvidenceFailed;
 const [selectedAreas, setSelectedAreas] =
   useState<string[]>([]);
-const [pupils, setPupils] = useState<any[]>([]);
-const [learnersLoading, setLearnersLoading] = useState(true);
-const [learnersError, setLearnersError] = useState("");
-
 useEffect(() => {
   if (
     !firstRunPreferenceLoaded ||
@@ -4529,7 +4528,7 @@ useEffect(() => {
 }, []);
 
 useEffect(() => {
-  if (learnersLoading || headerIntentHandled.current) return;
+  if (classEntryPending || headerIntentHandled.current) return;
 
   const params = new URLSearchParams(window.location.search);
   const panel = params.get("panel");
@@ -4577,7 +4576,7 @@ useEffect(() => {
     "",
     remainingQuery ? `/?${remainingQuery}` : "/"
   );
-}, [learnersLoading, pupils]);
+}, [classEntryPending, pupils]);
 
 useEffect(() => {
   const openDashboardPanel = (event: Event) => {
@@ -5837,10 +5836,12 @@ async function saveQuickObservationToInbox() {
 }
 
 useEffect(() => {
+  if (classEntryPending) return;
   loadSavedFrameworks();
-}, []);
+}, [classEntryPending]);
 
 useEffect(() => {
+  if (classEntryPending) return;
   let cancelled = false;
 
   async function loadSchoolCalendar() {
@@ -5885,7 +5886,7 @@ useEffect(() => {
   return () => {
     cancelled = true;
   };
-}, []);
+}, [classEntryPending]);
 
 useEffect(() => {
   let cancelled = false;
@@ -6003,9 +6004,10 @@ async function refreshClassTeacherEvidence() {
 }
 
 useEffect(() => {
+  if (classEntryPending) return;
   refreshClassObservations();
   refreshClassTeacherEvidence();
-}, []);
+}, [classEntryPending]);
 
 async function handleSaveToJournal() {
   if (!analysis) return;
@@ -6355,7 +6357,7 @@ async function confirmObservationDeletion() {
 
 {/* HEADER */}
 
-if (checkingOnboarding || learnersLoading) {
+if (classEntryPending) {
   return <OasisLoading page label="Loading My Class…" />;
 }
 
@@ -6515,7 +6517,9 @@ if (checkingOnboarding || learnersLoading) {
           </p>
         )}
         <p className="mt-1 text-xs text-slate-500">
-          Dots show this week&apos;s observation coverage, not attainment.
+          {classObservationsLoaded
+            ? "Dots show this week’s observation coverage, not attainment."
+            : "Loading this week’s observation coverage…"}
         </p>
       </div>
 
@@ -6556,7 +6560,9 @@ if (checkingOnboarding || learnersLoading) {
         }
         className="group relative flex flex-col items-center"
         aria-pressed={selectedChildren.includes(child.id)}
-        aria-label={`${getLearnerInitials(child)}: ${evidenceStatus.count} of ${weeklyObservationTarget} observations this week, ${evidenceStatus.percentage}%, ${evidenceStatus.statusText}`}
+        aria-label={classObservationsLoaded
+          ? `${getLearnerInitials(child)}: ${evidenceStatus.count} of ${weeklyObservationTarget} observations this week, ${evidenceStatus.percentage}%, ${evidenceStatus.statusText}`
+          : getLearnerInitials(child)}
       >
 
         <div
@@ -6571,7 +6577,7 @@ if (checkingOnboarding || learnersLoading) {
             {getLearnerInitials(child)}
           </span>
 
-          <span
+          {classObservationsLoaded && <span
             className={`absolute bottom-0 right-0 h-4 w-4 rounded-full border-2 border-white ${
               evidenceStatus.colour === "green"
                 ? "bg-green-500"
@@ -6580,7 +6586,7 @@ if (checkingOnboarding || learnersLoading) {
                 : "bg-red-500"
             }`}
             aria-hidden="true"
-          />
+          />}
 
         </div>
 
@@ -6588,7 +6594,7 @@ if (checkingOnboarding || learnersLoading) {
           {getLearnerInitials(child)}
         </span>
 
-<div
+{classObservationsLoaded && <div
   className={`pointer-events-none absolute left-0 top-full z-50 mt-3 w-72 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-xl ${
     previewLearnerId === child.id &&
     !selectedChildren.includes(child.id)
@@ -6617,7 +6623,7 @@ if (checkingOnboarding || learnersLoading) {
       : "No observations yet"}
   </p>
 
-</div>
+</div>}
 
       </button>
       );
@@ -13184,7 +13190,7 @@ onClick={() => {
         </p>
       </div>
 
-      {pupils.length > 0 && (
+      {pupils.length > 0 && classObservationsLoaded && (
         <section
           className={`mt-5 rounded-2xl border px-5 py-4 ${
             focusCoverageComplete
@@ -13254,7 +13260,9 @@ onClick={() => {
         )}
       </WholeClassDailyFocus>
 
-      {displayedFocusItems.length > 0 ? (
+      {!classObservationsLoaded && pupils.length > 0 ? (
+        <OasisLoading compact label="Loading learner priorities…" />
+      ) : displayedFocusItems.length > 0 ? (
         <>
           <div className="mt-5 flex flex-wrap items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3">
             <span className="mr-1 text-sm font-semibold text-slate-700">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import OasisLoading from "@/app/components/OasisLoading";
 import type { WholeClassFocus } from "@/lib/whole-class-focus";
 
 type LoadResult = { date: string; focus: WholeClassFocus | null; failed?: boolean };
@@ -44,7 +45,7 @@ export default function WholeClassDailyFocus({
         <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm">3–5 minutes</span>
       </div>
       {!current ? (
-        <p role="status" className="mt-3 text-sm text-slate-600">Checking the saved day plan and class evidence…</p>
+        <OasisLoading compact label="Loading the whole-class activity…" />
       ) : current.failed ? (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-700">
           <p role="alert">Whole-class Daily Focus couldn’t load.</p>

@@ -7,6 +7,13 @@
   box-shadow: 0 8px 20px -10px rgb(7 74 113 / 55%);
 }
 
+.compact {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 0.625rem;
+}
+
 .track,
 .liquid {
   position: absolute;

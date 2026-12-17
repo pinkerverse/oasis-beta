@@ -8,8 +8,10 @@ import { getCurrentAccountContext } from "@/lib/supabase/current-workspace";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getTeacherClassSetup } from "@/lib/teacher-class-setup";
 
-export async function GET() {
-  const schoolId = await getCurrentSchoolId();
+export async function GET(request: Request) {
+  const classEntry = new URL(request.url).searchParams.get("scope") === "class";
+  const accountContext = await getCurrentAccountContext();
+  const schoolId = accountContext?.schoolId ?? await getCurrentSchoolId();
   const supabase = await createClient();
 
   if (!schoolId) {
@@ -33,7 +35,21 @@ export async function GET() {
     });
   }
 
-  const accountContext = await getCurrentAccountContext();
+  const classAccess = classEntry
+    ? { needsSchoolOverview: accountContext?.isSchoolAdmin === true && !accountContext.hasClass }
+    : {};
+
+  // Start the school-wide check while the workspace check is in flight. Shared
+  // classes and invited teachers still take their existing onboarding paths.
+  const schoolSettings = supabase
+    .from("school_assessment_settings")
+    .select("onboarding_completed_at")
+    .eq("school_id", schoolId)
+    .maybeSingle()
+    .then(
+      (result) => result,
+      () => ({ data: null, error: { message: "Onboarding progress could not be loaded." } })
+    );
 
   if (accountContext?.workspaceId) {
     const setup = await getTeacherClassSetup({ ...accountContext, workspaceId: accountContext.workspaceId });
@@ -45,6 +61,7 @@ export async function GET() {
         completed: setup.completed,
         schoolId,
         resumePath: setup.completed ? null : "/onboarding/teacher",
+        ...classAccess,
       });
     }
     if (!setup.completed) {
@@ -61,11 +78,7 @@ export async function GET() {
     }
   }
 
-  const { data, error } = await supabase
-    .from("school_assessment_settings")
-    .select("onboarding_completed_at")
-    .eq("school_id", schoolId)
-    .maybeSingle();
+  const { data, error } = await schoolSettings;
 
   if (error) {
     return NextResponse.json(
@@ -80,7 +93,14 @@ export async function GET() {
       schoolId,
       completedAt: data.onboarding_completed_at,
       nextStep: null,
+      ...classAccess,
     });
+  }
+
+  // My Class only needs the destination. The onboarding page resolves the
+  // exact step once it opens.
+  if (classEntry) {
+    return NextResponse.json({ completed: false, schoolId });
   }
 
   const [academicYearResult, frameworkResult] = await Promise.all([

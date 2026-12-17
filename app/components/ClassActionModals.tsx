@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import DialogCloseButton from "@/app/components/DialogCloseButton";
+import OasisLoading from "@/app/components/OasisLoading";
 import TeacherNoteModal from "@/app/components/TeacherNoteModal";
 import useModalFocus from "@/app/components/useModalFocus";
 import VoiceDictation from "@/app/components/VoiceDictation";
@@ -198,11 +199,15 @@ function LoadingModal({ panel, onClose }: { panel: ClassActionPanel; onClose: ()
 
   return (
     <ModalShell title={copy[0]} description={copy[1]} onClose={onClose} panel={panel}>
-      <div className="space-y-3 p-6 sm:p-8" aria-label="Loading class information">
-        <div className="h-12 animate-pulse rounded-2xl bg-slate-100" />
-        <div className="h-28 animate-pulse rounded-2xl bg-slate-100" />
-        <div className="h-12 w-40 animate-pulse rounded-xl bg-slate-100" />
-      </div>
+      {panel === "focus" ? (
+        <OasisLoading label="Loading Today’s Focus…" />
+      ) : (
+        <div className="space-y-3 p-6 sm:p-8" aria-label="Loading class information">
+          <div className="h-12 animate-pulse rounded-2xl bg-slate-100" />
+          <div className="h-28 animate-pulse rounded-2xl bg-slate-100" />
+          <div className="h-12 w-40 animate-pulse rounded-xl bg-slate-100" />
+        </div>
+      )}
     </ModalShell>
   );
 }
@@ -634,7 +639,7 @@ function FocusModal({
         </WholeClassDailyFocus>
 
         {!current ? (
-          <p role="status" className="mt-5 text-sm text-slate-600">Loading learner priorities…</p>
+          <OasisLoading compact label="Loading learner priorities…" />
         ) : !context ? (
           <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-slate-700">
             <p role="alert">Learner priorities couldn’t load.</p>
