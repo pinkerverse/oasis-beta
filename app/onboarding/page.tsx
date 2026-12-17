@@ -181,6 +181,11 @@ export default function OnboardingPage() {
         ]);
         const result = await response.json().catch(() => ({}));
 
+        if (response.ok && result.resumePath) {
+          router.replace(result.resumePath);
+          return;
+        }
+
         if (response.ok && result.completed) {
           const account = await accountResponse.json().catch(() => ({}));
           router.replace(

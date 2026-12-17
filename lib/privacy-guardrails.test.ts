@@ -7,9 +7,18 @@ import {
 } from "./learner-privacy.ts";
 import {
   hasEvidencePrivacyConfirmation,
+  likelyFullNameRanges,
   privacyReviewMessage,
   reviewPrivacyText,
 } from "./privacy-guardrails.ts";
+
+test("likely names can be selected in an editable observation", () => {
+  const draft = "During Circle Time, Maya Stone shared a block. Theo Reed drew a map.";
+  const flagged = [...likelyFullNameRanges(draft)]
+    .map(({ start, end }) => draft.slice(start, end));
+  assert.deepEqual(flagged, ["Maya Stone", "Theo Reed"]);
+  assert.equal(reviewPrivacyText("MS shared a block. TR drew a map.").requiresReview, false);
+});
 
 test("learner creation accepts initials and month/year only", () => {
   assert.equal(isLearnerInitial("A"), true);

@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import DialogCloseButton from "@/app/components/DialogCloseButton";
 import TeacherNoteModal from "@/app/components/TeacherNoteModal";
 import useModalFocus from "@/app/components/useModalFocus";
 import VoiceDictation from "@/app/components/VoiceDictation";
+import ObservationPrivacyWarning, { focusObservationPrivacyWarning } from "@/app/components/ObservationPrivacyWarning";
 import WholeClassDailyFocus from "@/app/components/WholeClassDailyFocus";
 import { dailyFocusDates } from "@/lib/daily-focus-dates";
 import { appendDictationText } from "@/lib/dictation";
@@ -17,7 +18,6 @@ import {
 } from "@/lib/learner-privacy";
 import { closeModalOnBackdropPress } from "@/lib/modal-backdrop";
 import {
-  privacyFindingLabels,
   privacyReviewMessage,
   reviewPrivacyText,
 } from "@/lib/privacy-guardrails";
@@ -220,10 +220,7 @@ function ObservationModal({
   const [observation, setObservation] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const privacyReview = useMemo(
-    () => reviewPrivacyText(observation),
-    [observation]
-  );
+  const [privacyError, setPrivacyError] = useState("");
 
   function toggleLearner(id: string) {
     setSelectedLearners((current) =>
@@ -316,9 +313,11 @@ function ObservationModal({
       observation,
       context.learners
     );
-    const review = reviewPrivacyText(safeObservation);
+    const draftReview = reviewPrivacyText(observation);
+    const review = draftReview.requiresReview ? draftReview : reviewPrivacyText(safeObservation);
     if (review.requiresReview) {
-      setError(privacyReviewMessage(review));
+      setPrivacyError(privacyReviewMessage(review));
+      requestAnimationFrame(() => focusObservationPrivacyWarning("capture-observation-text"));
       return;
     }
     if (!safeObservation.trim() || selectedLearners.length === 0) return;
@@ -409,17 +408,19 @@ function ObservationModal({
               className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900"
             />
           </label>
-          <label className="block min-w-0">
-            <span className="text-sm font-bold text-slate-900">Observation</span>
+          <div className="min-w-0">
+            <label htmlFor="capture-observation-text" className="block text-sm font-bold text-slate-900">Observation</label>
             <span className="mt-2 block rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-950">
               Use learner initials or school child IDs only. Do not enter full names or full dates of birth.
             </span>
-            <span className="relative mt-3 block">
+            <ObservationPrivacyWarning editorId="capture-observation-text" text={observation} message={privacyError} />
+            <div className="relative mt-3">
               <textarea
                 id="capture-observation-text"
                 value={observation}
                 onChange={(event) => {
                   setError("");
+                  setPrivacyError("");
                   setObservation(event.target.value);
                 }}
                 rows={6}
@@ -431,25 +432,17 @@ function ObservationModal({
                 mode="observation"
                 transcriptTargetId="capture-observation-text"
                 disabled={saving}
-                onTranscript={(text) =>
-                  setObservation((current) => appendDictationText(current, text))
-                }
+                onTranscript={(text) => {
+                  setPrivacyError("");
+                  setError("");
+                  setObservation((current) => appendDictationText(current, text).slice(0, 8000));
+                }}
               />
-            </span>
-          </label>
+            </div>
+          </div>
         </div>
 
-        {(error || privacyReview.requiresReview) && (
-          <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-            <p className="font-bold">Review and remove sensitive details</p>
-            <p className="mt-1">{error || privacyReviewMessage(privacyReview)}</p>
-            {privacyReview.findings.length > 0 && (
-              <p className="mt-2 text-xs font-medium text-amber-800">
-                Detected: {privacyFindingLabels(privacyReview).join(", ")}.
-              </p>
-            )}
-          </div>
-        )}
+        {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <button
@@ -465,8 +458,7 @@ function ObservationModal({
             disabled={
               saving ||
               selectedLearners.length === 0 ||
-              !observation.trim() ||
-              privacyReview.requiresReview
+              !observation.trim()
             }
             className="rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
           >

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getCurrentWorkspaceContext } from "@/lib/supabase/current-workspace";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { getTeacherClassSetup } from "@/lib/teacher-class-setup";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function GET() {
     );
   }
 
-  const [{ data: school }, { data: assignment }, { data: workspace }] =
+  const [{ data: school }, { data: assignment }, setup] =
     await Promise.all([
       supabaseAdmin
         .from("schools")
@@ -28,12 +29,12 @@ export async function GET() {
         .eq("school_id", context.schoolId)
         .eq("is_active", true)
         .maybeSingle(),
-      supabaseAdmin
-        .from("teacher_workspaces")
-        .select("id, name, onboarding_completed_at")
-        .eq("id", context.workspaceId)
-        .single(),
+      getTeacherClassSetup(context),
     ]);
+
+  if (!setup) {
+    return NextResponse.json({ error: "Your class setup could not be loaded." }, { status: 500 });
+  }
 
   let framework: { id: string; name: string; version: string | null } | null =
     null;
@@ -51,7 +52,7 @@ export async function GET() {
   return NextResponse.json({
     school,
     framework,
-    workspace,
+    ...setup,
     role: context.role,
   });
 }
@@ -75,14 +76,26 @@ export async function POST(request: Request) {
     );
   }
 
-  const { error } = await supabaseAdmin
-    .from("teacher_workspaces")
-    .update({
-      onboarding_completed_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", context.workspaceId)
-    .eq("school_id", context.schoolId);
+  const setup = await getTeacherClassSetup(context);
+  if (!setup) {
+    return NextResponse.json({ error: "Your class setup could not be loaded." }, { status: 500 });
+  }
+  if (setup.completed) return NextResponse.json({ success: true });
+
+  const now = new Date().toISOString();
+  const { error } = setup.shared
+    ? await supabaseAdmin.from("teacher_workspace_memberships")
+        .update({ roster_confirmed_at: now })
+        .eq("workspace_id", context.workspaceId)
+        .eq("school_id", context.schoolId)
+        .eq("user_id", context.userId)
+        .is("roster_confirmed_at", null)
+    : await supabaseAdmin.from("teacher_workspaces")
+        .update({ onboarding_completed_at: now, updated_at: now })
+        .eq("id", context.workspaceId)
+        .eq("school_id", context.schoolId)
+        .eq("owner_user_id", context.userId)
+        .is("onboarding_completed_at", null);
 
   if (error) {
     return NextResponse.json(

@@ -63,9 +63,9 @@ const LEADING_NON_NAME_WORDS = new Set([
   "yesterday",
 ]);
 
-function hasLikelyFullName(
+export function* likelyFullNameRanges(
   value: string,
-  context: "file_name" | "narrative"
+  context: "file_name" | "narrative" = "narrative"
 ) {
   const candidates = value.matchAll(
     /\b(\p{Lu}\p{Ll}{1,30}(?:[-'’]\p{Lu}?\p{Ll}+)?)[ \t]+(\p{Lu}\p{Ll}{1,30}(?:[-'’]\p{Lu}?\p{Ll}+)?)\b/gu
@@ -79,10 +79,6 @@ function hasLikelyFullName(
       !NON_NAME_PHRASES.has(phrase) &&
       !LEADING_NON_NAME_WORDS.has(firstWord)
     ) {
-      if (context === "file_name") {
-        return true;
-      }
-
       const candidateStart = candidate.index ?? 0;
       const candidateEnd = candidateStart + candidate[0].length;
       const precedingText = value.slice(
@@ -92,6 +88,7 @@ function hasLikelyFullName(
       const followingText = value.slice(candidateEnd, candidateEnd + 45);
 
       if (
+        context === "file_name" ||
         /\b(?:called|child|learner|named|pupil|student)\s*$/i.test(
           precedingText
         ) ||
@@ -99,12 +96,10 @@ function hasLikelyFullName(
           followingText
         )
       ) {
-        return true;
+        yield { start: candidateStart, end: candidateEnd };
       }
     }
   }
-
-  return false;
 }
 
 function hasPhoneNumber(value: string) {
@@ -160,7 +155,7 @@ export function reviewPrivacyText(
     addFinding(findings, "full_birth_date", "direct_identifier");
   }
 
-  if (hasLikelyFullName(value, options.context ?? "narrative")) {
+  if (!likelyFullNameRanges(value, options.context).next().done) {
     addFinding(findings, "likely_full_name", "direct_identifier");
   }
 

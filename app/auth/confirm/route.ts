@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { safeAuthNextPath } from "@/lib/auth-redirect";
-import { findInvitationAccount, invitationDestination, invitationTable, pendingInvitation } from "@/lib/invitation-continuation";
+import { findInvitationAccount, invitationDestination, invitationTable, isInvitationId, pendingInvitation } from "@/lib/invitation-continuation";
 import { sendOasisInvitation } from "@/lib/send-oasis-invitation";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -37,6 +37,15 @@ export async function GET(request: Request) {
       const invitation = user?.email ? await pendingInvitation(kind, null, user.email) : null;
       if (invitation && user && (!invitation.auth_user_id || invitation.auth_user_id === user.id)) {
         return NextResponse.redirect(new URL(invitationDestination(kind), requestUrl.origin));
+      }
+      if (user) {
+        const { data: accepted } = await supabaseAdmin.from(invitationTable(kind))
+          .select("id")
+          .eq("auth_user_id", user.id)
+          .eq("status", "accepted")
+          .limit(1)
+          .maybeSingle();
+        if (accepted) return NextResponse.redirect(new URL("/", requestUrl.origin));
       }
     } catch {
       // A legacy link has no invitation ID to resume without an authenticated account.
@@ -86,7 +95,22 @@ export async function POST(request: Request) {
       return back("unavailable");
     }
     const invitation = await pendingInvitation(kind, id || null, email);
-    if (!invitation) return back("unavailable");
+    if (!invitation) {
+      if (isInvitationId(id)) {
+        const supabase = await createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: accepted } = await supabaseAdmin.from(invitationTable(kind))
+            .select("id")
+            .eq("id", id)
+            .eq("status", "accepted")
+            .eq("auth_user_id", user.id)
+            .maybeSingle();
+          if (accepted) return NextResponse.redirect(new URL("/", url.origin), 303);
+        }
+      }
+      return back("unavailable");
+    }
     if (id && (await pendingInvitation(kind, null, invitation.email))?.id !== id) {
       return back("unavailable");
     }

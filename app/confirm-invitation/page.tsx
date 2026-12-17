@@ -120,7 +120,7 @@ export default async function ConfirmInvitationPage({
               <p className="text-sm font-semibold text-amber-700">Invitation unavailable</p>
               <h1 className="mt-1 text-2xl font-bold text-slate-900">This invitation is no longer pending</h1>
               <p className="mt-3 text-sm leading-6 text-slate-600">
-                If you have school access, sign in. If you haven’t finished setup, ask the person who invited you to send a fresh link to the same email.
+                If you already chose a password, sign in with the same email to pick up where you left off. Otherwise, ask the person who invited you for a fresh invitation.
               </p>
             </>
           )}

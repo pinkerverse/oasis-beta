@@ -6,11 +6,14 @@ import { useRouter } from "next/navigation";
 
 import BaselineStep from "../BaselineStep";
 import LearnersStep from "../LearnersStep";
+import { getLearnerInitials } from "@/lib/learner-privacy";
 
 type Context = {
   school?: { name?: string };
   framework?: { name?: string; version?: string | null } | null;
-  workspace?: { onboarding_completed_at?: string | null };
+  shared: boolean;
+  completed: boolean;
+  workspace?: { name?: string | null };
 };
 
 export default function TeacherOnboardingPage() {
@@ -18,29 +21,38 @@ export default function TeacherOnboardingPage() {
   const [step, setStep] = useState<"learners" | "baseline">("learners");
   const [context, setContext] = useState<Context | null>(null);
   const [error, setError] = useState("");
+  const [roster, setRoster] = useState<string[] | null>(null);
+  const [finishing, setFinishing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadContext() {
-      const response = await fetch("/api/team/onboarding", {
-        cache: "no-store",
-      });
-      const result = await response.json().catch(() => ({}));
+      try {
+        const response = await fetch("/api/team/onboarding", { cache: "no-store" });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Your school invitation could not be loaded.");
+        if (cancelled) return;
 
-      if (cancelled) return;
+        if (result.completed) {
+          router.replace("/");
+          return;
+        }
 
-      if (!response.ok) {
-        setError(result.error || "Your school invitation could not be loaded.");
-        return;
+        if (result.shared) {
+          const rosterResponse = await fetch("/api/learners", { cache: "no-store" });
+          const rosterResult = await rosterResponse.json().catch(() => ({}));
+          if (!rosterResponse.ok || !Array.isArray(rosterResult.learners)) {
+            throw new Error("The class list could not be loaded.");
+          }
+          if (cancelled) return;
+          setRoster(rosterResult.learners.map(getLearnerInitials));
+        }
+
+        setContext(result);
+      } catch (cause) {
+        if (!cancelled) setError(cause instanceof Error ? cause.message : "Your class could not be loaded.");
       }
-
-      if (result.workspace?.onboarding_completed_at) {
-        router.replace("/");
-        return;
-      }
-
-      setContext(result);
     }
 
     void loadContext();
@@ -51,19 +63,21 @@ export default function TeacherOnboardingPage() {
   }, [router]);
 
   async function finish() {
+    if (finishing) return;
+    setFinishing(true);
     setError("");
-    const response = await fetch("/api/team/onboarding", {
-      method: "POST",
-    });
-    const result = await response.json().catch(() => ({}));
+    try {
+      const response = await fetch("/api/team/onboarding", { method: "POST" });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "OASIS could not finish your class setup.");
 
-    if (!response.ok) {
-      setError(result.error || "OASIS could not finish your class setup.");
-      return;
+      router.replace("/");
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "OASIS could not finish your class setup.");
+    } finally {
+      setFinishing(false);
     }
-
-    router.replace("/");
-    router.refresh();
   }
 
   return (
@@ -128,7 +142,28 @@ export default function TeacherOnboardingPage() {
             </p>
           )}
 
-          {step === "learners" ? (
+          {!context ? (
+            !error && <p role="status" className="text-sm text-slate-600">Loading your class…</p>
+          ) : context.shared ? (
+            <section>
+              <h2 className="text-xl font-bold text-slate-900">Confirm your class</h2>
+              <p className="mt-2 text-sm text-slate-600">
+                {context.workspace?.name ? `You’re joining ${context.workspace.name}. ` : ""}
+                Is this the class you were invited to join?
+              </p>
+              {roster?.length ? (
+                <ul aria-label="Learner initials" className="mt-4 flex flex-wrap gap-2">
+                  {roster.map((initials, index) => <li key={index} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-sm font-semibold text-slate-700">{initials}</li>)}
+                </ul>
+              ) : (
+                <p className="mt-4 text-sm text-slate-600">Your class teacher hasn’t added learners yet. You can still join.</p>
+              )}
+              <p className="mt-4 text-sm text-slate-500">If this looks wrong, check with the person who invited you.</p>
+              <button type="button" disabled={finishing} onClick={() => void finish()} className="mt-5 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">
+                {finishing ? "Confirming…" : "Yes, continue to my class"}
+              </button>
+            </section>
+          ) : step === "learners" ? (
             <LearnersStep
               onBack={() => router.replace("/")}
               onContinue={() => setStep("baseline")}

@@ -150,6 +150,15 @@ export async function POST(request: Request) {
         targetType: "voice_dictation",
       });
 
+      if (mode === "observation" && transcriptPrivacyReview.findings.every(
+        (finding) => finding.category === "likely_full_name"
+      )) {
+        return Response.json(
+          { text: privacySafeTranscript, polished: false, reviewRequired: true },
+          { headers: { "Cache-Control": "no-store" } }
+        );
+      }
+
       return Response.json(privacyReviewResponse(transcriptPrivacyReview), {
         status: 422,
       });

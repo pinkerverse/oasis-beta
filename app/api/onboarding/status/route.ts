@@ -1,14 +1,31 @@
 import { NextResponse } from "next/server";
 
 import { getNextOnboardingStep } from "@/lib/onboarding-progress";
+import { invitationDestination, pendingInvitation } from "@/lib/invitation-continuation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentSchoolId } from "@/lib/supabase/current-school";
 import { getCurrentAccountContext } from "@/lib/supabase/current-workspace";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { getTeacherClassSetup } from "@/lib/teacher-class-setup";
 
 export async function GET() {
   const schoolId = await getCurrentSchoolId();
+  const supabase = await createClient();
 
   if (!schoolId) {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user?.email) {
+      try {
+        for (const kind of ["school", "beta"] as const) {
+          const invitation = await pendingInvitation(kind, null, user.email);
+          if (invitation && (!invitation.auth_user_id || invitation.auth_user_id === user.id)) {
+            return NextResponse.json({ completed: false, resumePath: invitationDestination(kind) });
+          }
+        }
+      } catch {
+        return NextResponse.json({ error: "Your invitation could not be loaded." }, { status: 500 });
+      }
+    }
     return NextResponse.json({
       completed: false,
       schoolId: null,
@@ -16,8 +33,33 @@ export async function GET() {
     });
   }
 
-  const supabase = await createClient();
   const accountContext = await getCurrentAccountContext();
+
+  if (accountContext?.workspaceId) {
+    const setup = await getTeacherClassSetup({ ...accountContext, workspaceId: accountContext.workspaceId });
+    if (!setup) {
+      return NextResponse.json({ error: "Your class setup could not be loaded." }, { status: 500 });
+    }
+    if (setup.shared) {
+      return NextResponse.json({
+        completed: setup.completed,
+        schoolId,
+        resumePath: setup.completed ? null : "/onboarding/teacher",
+      });
+    }
+    if (!setup.completed) {
+      const { data: accepted, error } = await supabaseAdmin
+        .from("school_invitations")
+        .select("id")
+        .eq("school_id", schoolId)
+        .eq("auth_user_id", accountContext.userId)
+        .eq("status", "accepted")
+        .is("workspace_id", null)
+        .maybeSingle();
+      if (error) return NextResponse.json({ error: "Your invitation could not be loaded." }, { status: 500 });
+      if (accepted) return NextResponse.json({ completed: false, resumePath: "/onboarding/teacher" });
+    }
+  }
 
   const { data, error } = await supabase
     .from("school_assessment_settings")

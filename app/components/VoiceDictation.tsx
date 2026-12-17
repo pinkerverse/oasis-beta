@@ -57,6 +57,7 @@ export default function VoiceDictation({
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [needsDraftReview, setNeedsDraftReview] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -72,8 +73,11 @@ export default function VoiceDictation({
     if (expanded || !message) return;
     const draft = document.getElementById(transcriptTargetId);
     draft?.focus({ preventScroll: true });
-    draft?.scrollIntoView({ block: "center", behavior: "instant" });
-  }, [expanded, message, transcriptTargetId]);
+    const reviewNotice = needsDraftReview
+      ? document.getElementById(`${transcriptTargetId}-privacy-warning`)
+      : null;
+    (reviewNotice ?? draft)?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [expanded, message, needsDraftReview, transcriptTargetId]);
 
   function clearTimers() {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -156,9 +160,12 @@ export default function VoiceDictation({
       }
 
       onTranscript(result.text);
+      setNeedsDraftReview(result.reviewRequired === true);
       setExpanded(false);
       setMessage(
-        result.polished === false
+        result.reviewRequired === true
+          ? "Added the transcript. Remove the highlighted details before saving."
+          : result.polished === false
           ? "Added the transcript. Review it before saving."
           : mode === "observation"
             ? "Added a polished observation draft. Review it before saving."

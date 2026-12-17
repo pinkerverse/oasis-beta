@@ -23,6 +23,7 @@ import useModalFocus from "@/app/components/useModalFocus";
 import SchoolReportFormatsModal from "@/app/components/SchoolReportFormatsModal";
 import TeacherNoteModal from "@/app/components/TeacherNoteModal";
 import VoiceDictation from "@/app/components/VoiceDictation";
+import ObservationPrivacyWarning, { focusObservationPrivacyWarning } from "@/app/components/ObservationPrivacyWarning";
 import WholeClassDailyFocus from "@/app/components/WholeClassDailyFocus";
 import { localDateKey } from "@/lib/observation-inbox";
 import { appendDictationText } from "@/lib/dictation";
@@ -52,7 +53,6 @@ import {
   replaceLearnerNamesWithInitials,
 } from "@/lib/learner-privacy";
 import {
-  privacyFindingLabels,
   privacyReviewMessage,
   reviewPrivacyText,
 } from "@/lib/privacy-guardrails";
@@ -2505,7 +2505,7 @@ useEffect(() => {
         }
 
         if (!result.completed) {
-          router.replace("/onboarding");
+          router.replace(result.resumePath || "/onboarding");
           return;
         }
 
@@ -5608,17 +5608,16 @@ setFrameworkProcessingStage(null);
     pupils
   );
 
-  if (privacySafeObservation !== observation) {
-    setObservation(privacySafeObservation);
-  }
-
-  const privacyReview = reviewPrivacyText(privacySafeObservation);
+  const draftReview = reviewPrivacyText(observation);
+  const privacyReview = draftReview.requiresReview ? draftReview : reviewPrivacyText(privacySafeObservation);
 
   if (privacyReview.requiresReview) {
     setObservationPrivacyError(privacyReviewMessage(privacyReview));
+    requestAnimationFrame(() => focusObservationPrivacyWarning("new-observation-text"));
     return;
   }
 
+  if (privacySafeObservation !== observation) setObservation(privacySafeObservation);
   setObservationPrivacyError("");
 setSavedToJournal(false);
   setLoading(true);
@@ -5701,10 +5700,12 @@ async function saveQuickObservationToInbox() {
     observation,
     pupils
   );
-  const privacyReview = reviewPrivacyText(privacySafeObservation);
+  const draftReview = reviewPrivacyText(observation);
+  const privacyReview = draftReview.requiresReview ? draftReview : reviewPrivacyText(privacySafeObservation);
 
   if (privacyReview.requiresReview) {
     setObservationPrivacyError(privacyReviewMessage(privacyReview));
+    requestAnimationFrame(() => focusObservationPrivacyWarning("new-observation-text"));
     return;
   }
   if (!privacySafeObservation.trim() || selectedChildren.length === 0) return;
@@ -6767,6 +6768,7 @@ if (checkingOnboarding) {
           Use learner initials or school child IDs in your notes. Do not type full names or full dates of birth.
         </div>
 
+        <ObservationPrivacyWarning editorId="new-observation-text" text={observation} message={observationPrivacyError} />
         <div className="relative mt-3">
           <textarea
             id="new-observation-text"
@@ -6796,29 +6798,6 @@ if (checkingOnboarding) {
             }}
           />
         </div>
-
-        {(() => {
-          const privacyReview = reviewPrivacyText(observation);
-          const message =
-            observationPrivacyError || privacyReviewMessage(privacyReview);
-
-          if (!message) return null;
-
-          return (
-            <div
-              role="alert"
-              className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
-            >
-              <p className="font-bold">Review and remove sensitive details</p>
-              <p className="mt-1">{message}</p>
-              {privacyReview.findings.length > 0 && (
-                <p className="mt-2 text-xs font-medium text-amber-800">
-                  Detected: {privacyFindingLabels(privacyReview).join(", ")}.
-                </p>
-              )}
-            </div>
-          );
-        })()}
 
         <div className="mt-4">
           <button
@@ -6874,8 +6853,7 @@ if (checkingOnboarding) {
             savingQuickObservation ||
             loading ||
             selectedChildren.length === 0 ||
-            !observation.trim() ||
-            reviewPrivacyText(observation).requiresReview
+            !observation.trim()
           }
           className="rounded-xl bg-slate-900 px-6 py-3 font-medium text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
         >
@@ -6888,7 +6866,7 @@ if (checkingOnboarding) {
             loading ||
             savingQuickObservation ||
             selectedChildren.length === 0 ||
-            reviewPrivacyText(observation).requiresReview
+            !observation.trim()
           }
           className="rounded-xl border border-slate-300 bg-white px-6 py-3 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
         >
