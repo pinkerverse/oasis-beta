@@ -12,37 +12,42 @@ export async function sendOasisInvitation(
   email: string,
   options: {
     redirectTo: string;
+    invitationId: string;
+    existingAccountId?: string;
     data: Record<string, unknown> & { invitation_type: "platform_beta" | "school" };
   }
 ): Promise<{ data: { user: User | null }; error: Error | null }> {
   const apiKey = process.env.SMTP2GO_INVITE_API_KEY?.trim();
-  if (!apiKey) return supabaseAdmin.auth.admin.inviteUserByEmail(email, options);
+  if (!apiKey) return { data: { user: null }, error: new Error(deliveryError) };
 
   try {
     const template = await readFile(join(process.cwd(), "supabase/email-templates/invite.html"), "utf8");
+    const verificationType = options.existingAccountId ? "magiclink" : "invite";
     const { data, error } = await supabaseAdmin.auth.admin.generateLink({
-      type: "invite",
+      type: verificationType,
       email,
-      options,
+      options: { redirectTo: options.redirectTo, data: options.data },
     });
     if (error) return { data: { user: null }, error };
 
     const token = data.properties?.hashed_token;
-    if (!data.user || !token || !/^[A-Za-z0-9._~-]{20,512}$/.test(token)) {
+    if (!data.user || (options.existingAccountId && data.user.id !== options.existingAccountId) ||
+      !token || !/^[A-Za-z0-9._~-]{20,512}$/.test(token)) {
       return { data: { user: null }, error: new Error(deliveryError) };
     }
     const beta = options.data.invitation_type === "platform_beta";
+    const confirmation = new URL("/confirm-invitation", siteUrl);
+    confirmation.searchParams.set("token_hash", token);
+    confirmation.searchParams.set("type", verificationType);
+    confirmation.searchParams.set("invitation", options.invitationId);
+    if (beta) confirmation.searchParams.set("kind", "beta");
+
     const html = template
       .replace(/{{ if eq \.Data\.invitation_type "platform_beta" }}([\s\S]*?){{ else }}([\s\S]*?){{ end }}/g, (_, betaBody, schoolBody) =>
         beta ? betaBody : schoolBody
       )
-      .replaceAll("{{ .SiteURL }}", siteUrl)
-      .replaceAll("{{ .TokenHash }}", token)
+      .replace(/href="\{\{ \.SiteURL \}\}\/confirm-invitation\?[^"]+"/g, `href="${confirmation.toString().replaceAll("&", "&amp;")}"`)
       .replace(/<a href=/g, "<a data-no-track href=");
-    const confirmation = new URL("/confirm-invitation", siteUrl);
-    confirmation.searchParams.set("token_hash", token);
-    confirmation.searchParams.set("type", "invite");
-    if (beta) confirmation.searchParams.set("kind", "beta");
 
     const response = await fetch("https://api.smtp2go.com/v3/email/send", {
       method: "POST",

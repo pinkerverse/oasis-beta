@@ -7,6 +7,7 @@ import {
   type BetaAccountMode,
 } from "@/lib/platform-access";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { findInvitationAccount } from "@/lib/invitation-continuation";
 import { sendOasisInvitation } from "@/lib/send-oasis-invitation";
 
 export const runtime = "nodejs";
@@ -234,6 +235,17 @@ export async function POST(request: Request) {
   }
 
   const now = new Date().toISOString();
+  let account;
+  try {
+    account = await findInvitationAccount(email);
+  } catch {
+    return NextResponse.json({ error: "OASIS could not check this email address. Please try again." }, { status: 503 });
+  }
+
+  if (account?.has_school_access) {
+    return NextResponse.json({ error: "This email already has school access. Ask them to sign in to their existing OASIS account." }, { status: 409 });
+  }
+
   const invitationValues = {
     name,
     email,
@@ -241,7 +253,7 @@ export async function POST(request: Request) {
     account_mode: accountMode,
     personal_message: personalMessage || null,
     status: "pending",
-    auth_user_id: null,
+    auth_user_id: account?.account_id ?? null,
     invited_by: owner.id,
     beta_request_id: requestId || null,
     expires_at: new Date(
@@ -256,6 +268,7 @@ export async function POST(request: Request) {
         .from("platform_invitations")
         .update(invitationValues)
         .eq("id", existingInvitationId)
+        .neq("status", "accepted")
         .select("id")
         .single()
     : await supabaseAdmin
@@ -288,6 +301,8 @@ export async function POST(request: Request) {
   const { data: invitedUser, error: inviteError } =
     await sendOasisInvitation(email, {
       redirectTo: acceptUrl,
+      invitationId: invitationId,
+      existingAccountId: account?.account_id,
       data: {
         invitation_type: "platform_beta",
         invitee_name: name,
@@ -297,11 +312,6 @@ export async function POST(request: Request) {
     });
 
   if (inviteError || !invitedUser.user) {
-    await supabaseAdmin
-      .from("platform_invitations")
-      .update({ status: "revoked", updated_at: new Date().toISOString() })
-      .eq("id", invitationId);
-
     await recordSecurityEvent({
       actorUserId: owner.id,
       eventKey: "platform_invitation_failed",
@@ -312,17 +322,9 @@ export async function POST(request: Request) {
       targetType: "platform_invitation",
     });
 
-    const alreadyRegistered =
-      inviteError?.message.toLowerCase().includes("registered") ||
-      inviteError?.message.toLowerCase().includes("exists");
-
     return NextResponse.json(
-      {
-        error: alreadyRegistered
-          ? "That email already has an OASIS account. Ask them for a different email or invite them from an existing school."
-          : inviteError?.message || "The invitation email could not be sent.",
-      },
-      { status: 400 }
+      { error: "The invitation email could not be sent. You can retry with the same email." },
+      { status: 502 }
     );
   }
 

@@ -30,6 +30,7 @@ export default function AcceptInvitationPage() {
 
     async function loadInvitation() {
       try {
+        const linkKind = new URLSearchParams(window.location.search).get("kind");
         const [response, platformResponse] = await Promise.all([
           fetch("/api/team/invitations/current", { cache: "no-store" }),
           fetch("/api/platform/invitations/current", { cache: "no-store" }),
@@ -41,6 +42,7 @@ export default function AcceptInvitationPage() {
 
         if (
           !cancelled &&
+          linkKind !== "beta" &&
           response.ok &&
           typeof result.invitation?.school?.name === "string"
         ) {
@@ -60,6 +62,7 @@ export default function AcceptInvitationPage() {
           );
         } else if (
           !cancelled &&
+          linkKind !== "school" &&
           platformResponse.ok &&
           typeof platformResult.invitation?.schoolName === "string"
         ) {

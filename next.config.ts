@@ -50,6 +50,7 @@ const nextConfig: NextConfig = {
   ],
 
   outputFileTracingIncludes: {
+    "/auth/confirm": ["./supabase/email-templates/invite.html"],
     "/api/platform/beta-access": ["./supabase/email-templates/invite.html"],
     "/api/team/invitations": ["./supabase/email-templates/invite.html"],
   },

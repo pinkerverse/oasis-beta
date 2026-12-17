@@ -5,6 +5,7 @@ import {
   getCurrentAccountContext,
 } from "@/lib/supabase/current-workspace";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { findInvitationAccount } from "@/lib/invitation-continuation";
 import { sendOasisInvitation } from "@/lib/send-oasis-invitation";
 
 export const runtime = "nodejs";
@@ -282,6 +283,17 @@ export async function POST(request: Request) {
           .maybeSingle()
       ).data;
 
+  let account;
+  try {
+    account = await findInvitationAccount(email);
+  } catch {
+    return NextResponse.json({ error: "OASIS could not check this email address. Please try again." }, { status: 503 });
+  }
+
+  if (account?.has_school_access) {
+    return NextResponse.json({ error: "This email already has school access. Ask them to sign in to their existing OASIS account." }, { status: 409 });
+  }
+
   const invitationValues = {
     school_id: context.schoolId,
     workspace_id:
@@ -300,7 +312,7 @@ export async function POST(request: Request) {
     transfer_ownership: accessType === "school_owner",
     status: "pending",
     invited_by: context.userId,
-    auth_user_id: null,
+    auth_user_id: account?.account_id ?? null,
     accepted_at: null,
     expires_at: new Date(
       Date.now() + 7 * 24 * 60 * 60 * 1000
@@ -323,6 +335,7 @@ export async function POST(request: Request) {
           .from("school_invitations")
           .update(invitationValues)
           .eq("id", existingInvitation.id)
+          .neq("status", "accepted")
           .select("id")
           .single()
       : await supabaseAdmin
@@ -355,6 +368,8 @@ export async function POST(request: Request) {
   const { data: invitedUser, error: inviteError } =
     await sendOasisInvitation(email, {
       redirectTo: acceptUrl,
+      invitationId: invitation.id,
+      existingAccountId: account?.account_id,
       data: {
         invitation_type: "school",
         school_name: school.name,
@@ -364,14 +379,6 @@ export async function POST(request: Request) {
     });
 
   if (inviteError || !invitedUser.user) {
-    await supabaseAdmin
-      .from("school_invitations")
-      .update({
-        status: "revoked",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", invitation.id);
-
     await recordSecurityEvent({
       actorUserId: context.userId,
       eventKey: "school_invitation_failed",
@@ -383,18 +390,9 @@ export async function POST(request: Request) {
       targetType: "school_invitation",
     });
 
-    const alreadyRegistered =
-      inviteError?.message.toLowerCase().includes("registered") ||
-      inviteError?.message.toLowerCase().includes("exists");
-
     return NextResponse.json(
-      {
-        error: alreadyRegistered
-          ? "That email already has an OASIS account. Please use a different email for this beta invitation."
-          : inviteError?.message ||
-            "The invitation email could not be sent.",
-      },
-      { status: 400 }
+      { error: "The invitation email could not be sent. You can retry with the same email." },
+      { status: 502 }
     );
   }
 
@@ -422,7 +420,7 @@ export async function POST(request: Request) {
     success: true,
     message:
       resendInvitation
-        ? `A fresh invitation was sent to ${email}. The previous link has been replaced.`
+        ? `A fresh invitation was sent to ${email}.`
         : accessType === "class_educator"
           ? `Invitation sent to ${email}. They will join your shared class with their own sign-in.`
           : accessType === "new_class_teacher"
