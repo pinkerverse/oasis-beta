@@ -380,15 +380,25 @@ export default function OasisHeader({
         <Link
           href={hasClass ? "/" : "/school-overview"}
           aria-label="Back to OASIS dashboard"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 sm:h-11 sm:w-11"
+          className="flex shrink-0 flex-col items-center gap-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700"
         >
-          <span className="oasis-header-icon relative block h-full w-full overflow-hidden rounded-xl">
+          <span className="oasis-header-icon relative block size-10 overflow-hidden rounded-xl sm:size-11 md:size-[3.025rem]">
             <Image
               src="/icons/oasis-192.png"
               alt=""
-              width={44}
-              height={44}
+              width={49}
+              height={49}
               className="h-full w-full"
+            />
+          </span>
+          {/* The original lettering occupies the bottom strip of the transparent logo asset. */}
+          <span className="relative hidden h-[9px] w-[50px] overflow-hidden md:block" aria-hidden="true">
+            <Image
+              src="/oasis-logo.png"
+              alt=""
+              width={50}
+              height={50}
+              className="oasis-header-wordmark absolute -top-[35px] left-1/2 w-[50px] max-w-none -translate-x-1/2"
             />
           </span>
         </Link>

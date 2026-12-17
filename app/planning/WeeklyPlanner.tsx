@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { mondayOf, upcomingMonday, planningHeatClasses, parsePlan, parseProvocation, parseProvocationImage, rearrangePlanEntries, ACTIVITY_FIELDS, PROVOCATION_FIELDS, PLAN_DAYS, PLAN_FIELDS, type ActivityIdea, type PlanEntry, type PlanField, type PlanningContext, type WeeklyPlan } from "@/lib/planning";
 import { closeDialogOnBackdropPress } from "@/lib/modal-backdrop";
+import OasisLoading from "@/app/components/OasisLoading";
 
 const button = "rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 const input = "w-full rounded-xl border border-slate-300 bg-white p-3 text-sm leading-relaxed text-slate-800 focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-100";
@@ -256,7 +257,7 @@ export default function WeeklyPlanner({ initialWeek }: { initialWeek?: string })
           </div>
           <button className={`${button} !bg-slate-900 !text-white`} disabled={loading || saving || !dirty} onClick={() => void save()}>{saving ? "Saving…" : "Save week"}</button>
           <button className={button} disabled={loading || exporting} onClick={() => void download()}>{exporting ? "Preparing PDF…" : "Download PDF"}</button>
-          <span role="status" className="py-2 text-sm text-slate-500">{loading ? "Loading your week…" : dirty ? "Unsaved changes" : notice || "A4 landscape · Monday to Friday"}</span>
+          {!loading && <span role="status" className="py-2 text-sm text-slate-500">{dirty ? "Unsaved changes" : notice || "A4 landscape · Monday to Friday"}</span>}
           </div>
           <p className="mt-2 text-xs text-slate-500">Opens on the upcoming week. Use the arrows or date picker to plan any week ahead.</p>
           <label className="mt-3 flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={includeSetupSheets} onChange={(event) => setIncludeSetupSheets(event.target.checked)} /> Include detailed room setup sheets (with images when available)</label>
@@ -264,7 +265,7 @@ export default function WeeklyPlanner({ initialWeek }: { initialWeek?: string })
           {error && <p role="alert" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error}</p>}
           {contextError && <p role="alert" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{contextError}</p>}
           {context?.preview && <p className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">Local preview: your full active framework and live activity suggestions. Coverage numbers are illustrative, not your class data. Plans here are temporary.</p>}
-          {!loading && <>
+          {loading ? <OasisLoading label="Loading your week…" /> : <>
         {plan.entries.length > 0 && <p className="mt-5 text-xs text-slate-500"><span className="hidden md:inline">Drag an activity by its top handle to another weekday. An occupied day swaps automatically.</span><span className="md:hidden">Use the move control to move an activity. An occupied day swaps automatically.</span></p>}
         <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-5">
           {PLAN_DAYS.map((day, index) => {

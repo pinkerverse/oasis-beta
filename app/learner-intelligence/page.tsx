@@ -1,6 +1,7 @@
 "use client";
 
 import ExpandableEvidenceText from "@/app/components/ExpandableEvidenceText";
+import OasisLoading from "@/app/components/OasisLoading";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
@@ -1189,17 +1190,7 @@ export default function LearnerIntelligencePage() {
             </div>
 
             {learnersLoading ? (
-              <div className="mt-6 flex flex-wrap gap-x-6 gap-y-5">
-                {Array.from({ length: 10 }).map((_, index) => (
-                  <div
-                    key={index}
-                    className="w-16 text-center"
-                  >
-                    <div className="h-16 w-16 animate-pulse rounded-full bg-slate-200" />
-                    <div className="mx-auto mt-2 h-3 w-11 animate-pulse rounded bg-slate-100" />
-                  </div>
-                ))}
-              </div>
+              <OasisLoading label="Loading learners…" />
             ) : learnersError ? (
               <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
                 <p className="font-semibold">Learners could not be loaded</p>
@@ -1292,7 +1283,7 @@ export default function LearnerIntelligencePage() {
         </section>
 
         <section className="mt-6">
-          {!selectedLearner ? (
+          {learnersLoading ? null : !selectedLearner ? (
             <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
                 <WorkspaceIcon icon="learner" className="h-7 w-7" />

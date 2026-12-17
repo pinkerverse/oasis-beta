@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import OasisHeader from "@/app/components/OasisHeader";
+import OasisLoading from "@/app/components/OasisLoading";
 import { useSchoolAdminRedirect } from "@/app/components/useSchoolAdminRedirect";
 
 type SchoolClass = {
@@ -93,7 +94,7 @@ export default function SchoolOverviewPage() {
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
         {loading ? (
-          <p className="text-sm text-slate-500">Loading School Overview…</p>
+          <OasisLoading label="Loading School Overview…" />
         ) : error && !overview ? (
           <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
             {error}

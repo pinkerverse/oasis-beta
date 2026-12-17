@@ -74,11 +74,14 @@ test("one root-level workspace header remains mounted during navigation", () => 
   const classroomLoading = source("../app/classroom-insights/loading.tsx");
   const attainmentLoading = source("../app/class-attainment/loading.tsx");
   const planningLoading = source("../app/planning/loading.tsx");
+  const sharedLoading = source("../app/components/OasisLoading.tsx");
 
   assert.match(layout, /<WorkspaceChrome \/>/);
   assert.match(chrome, /const activePage = workspacePages\[pathname\]/);
   assert.match(chrome, /<OasisHeader/);
-  assert.match(dashboard, /aria-label="Loading My Class"/);
+  assert.match(dashboard, /if \(checkingOnboarding \|\| learnersLoading\) \{\s*return <OasisLoading page label="Loading My Class…"/);
+  assert.match(sharedLoading, /role="status"/);
+  assert.doesNotMatch(sharedLoading, /OasisHeader/);
   for (const loadingState of [
     learnerLoading,
     classroomLoading,
@@ -86,6 +89,6 @@ test("one root-level workspace header remains mounted during navigation", () => 
     planningLoading,
   ]) {
     assert.doesNotMatch(loadingState, /OasisHeader/);
-    assert.match(loadingState, /pt-10/);
+    assert.match(loadingState, /<OasisLoading page label="Loading /);
   }
 });

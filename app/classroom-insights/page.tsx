@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import WorkspaceIcon from "@/app/components/WorkspaceIcon";
+import OasisLoading from "@/app/components/OasisLoading";
 import { useClassAccessRedirect } from "@/app/components/useClassAccessRedirect";
 import { createFrameworkAreaResolver } from "@/lib/framework-area-matching";
 import { getLearnerInitials } from "@/lib/learner-privacy";
@@ -579,17 +580,7 @@ export default function ClassroomInsightsPage() {
           </div>
 
           {loading ? (
-            <div className="min-w-0 p-6 sm:p-8">
-              <div className="grid gap-4 sm:grid-cols-3">
-                {Array.from({ length: 3 }).map((_, index) => (
-                  <div
-                    key={index}
-                    className="h-28 animate-pulse rounded-2xl bg-slate-100"
-                  />
-                ))}
-              </div>
-              <div className="mt-6 h-96 animate-pulse rounded-3xl bg-slate-100" />
-            </div>
+            <OasisLoading label="Loading Classroom Intelligence…" />
           ) : error ? (
             <div className="p-6 sm:p-8">
               <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">

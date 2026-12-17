@@ -1,5 +1,7 @@
 "use client";
 
+import OasisLoading from "@/app/components/OasisLoading";
+
 import LeuvenIcon from "@/app/components/LeuvenIcon";
 import { useEffect, useState } from "react";
 import { useClassAccessRedirect } from "@/app/components/useClassAccessRedirect";
@@ -166,7 +168,7 @@ export default function LeuvenPage() {
           </div>
         </div>
         <div className="p-6 sm:p-8">
-          {loading ? <p role="status" className="text-sm text-slate-500">Loading your class…</p> : error ? <div role="alert" className="text-sm text-red-800">{error}<button className={`${secondary} mt-3 block`} onClick={() => setRetry((n) => n + 1)}>Try again</button></div> : learners.length ? <fieldset>
+          {loading ? <OasisLoading label="Loading your class…" /> : error ? <div role="alert" className="text-sm text-red-800">{error}<button className={`${secondary} mt-3 block`} onClick={() => setRetry((n) => n + 1)}>Try again</button></div> : learners.length ? <fieldset>
             <legend className="text-lg font-semibold text-slate-900">Choose a learner</legend>
             <p className="mt-1 text-sm text-slate-500">{learners.length} active learners</p>
             <div className="mt-6 flex flex-wrap gap-x-6 gap-y-5">

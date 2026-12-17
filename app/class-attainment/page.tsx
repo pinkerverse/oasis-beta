@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import WorkspaceIcon from "@/app/components/WorkspaceIcon";
+import OasisLoading from "@/app/components/OasisLoading";
 import { useClassAccessRedirect } from "@/app/components/useClassAccessRedirect";
 import { createFrameworkAreaResolver } from "@/lib/framework-area-matching";
 import { getLearnerInitials } from "@/lib/learner-privacy";
@@ -464,17 +465,7 @@ export default function ClassAttainmentPage() {
           </div>
 
           {loading ? (
-            <div className="p-6 sm:p-8">
-              <div className="flex flex-wrap gap-2">
-                {Array.from({ length: 6 }).map((_, index) => (
-                  <div
-                    key={index}
-                    className="h-10 w-40 animate-pulse rounded-full bg-slate-100"
-                  />
-                ))}
-              </div>
-              <div className="mt-8 h-72 animate-pulse rounded-2xl bg-slate-100" />
-            </div>
+            <OasisLoading label="Loading Class Attainment…" />
           ) : error ? (
             <div className="p-6 sm:p-8">
               <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">

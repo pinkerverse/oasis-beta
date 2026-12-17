@@ -13,6 +13,7 @@ import {
 } from "@/lib/framework-upload";
 import { createClient as createBrowserSupabaseClient } from "@/lib/supabase/client";
 import AccountSecurity from "@/app/components/AccountSecurity";
+import OasisLoading from "@/app/components/OasisLoading";
 import AsbPtcNotesModal from "@/app/components/AsbPtcNotesModal";
 import MidYearReportHelperModal from "@/app/components/MidYearReportHelperModal";
 import GenericSchoolReportModal from "@/app/components/GenericSchoolReportModal";
@@ -6354,14 +6355,8 @@ async function confirmObservationDeletion() {
 
 {/* HEADER */}
 
-if (checkingOnboarding) {
-  return (
-    <main className="oasis-class-page min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 px-4 pb-12 sm:px-8">
-      <div className="mx-auto max-w-7xl pt-10" aria-label="Loading My Class">
-        <div className="h-44 animate-pulse rounded-3xl border border-slate-200 bg-white shadow-sm" />
-      </div>
-    </main>
-  );
+if (checkingOnboarding || learnersLoading) {
+  return <OasisLoading page label="Loading My Class…" />;
 }
 
 
@@ -6512,9 +6507,13 @@ if (checkingOnboarding) {
         <h2 className="text-lg font-bold text-slate-900">
           Choose who you&apos;re observing
         </h2>
-        <p className="mt-1 text-sm text-slate-500">
-          {pupils.length} active {pupils.length === 1 ? "child" : "children"}
-        </p>
+        {learnersError ? (
+          <p role="alert" className="mt-1 text-sm text-red-700">{learnersError}</p>
+        ) : (
+          <p className="mt-1 text-sm text-slate-500">
+            {pupils.length} active {pupils.length === 1 ? "child" : "children"}
+          </p>
+        )}
         <p className="mt-1 text-xs text-slate-500">
           Dots show this week&apos;s observation coverage, not attainment.
         </p>
