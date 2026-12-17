@@ -9,6 +9,7 @@ import {
   type DictationMode,
   validateDictationAudio,
 } from "@/lib/dictation";
+import styles from "./voice-dictation.module.css";
 
 type VoiceDictationProps = {
   mode: DictationMode;
@@ -285,6 +286,7 @@ export default function VoiceDictation({
   }
 
   const busy = status !== "idle";
+  const preparingTranscript = mode === "observation" && status === "transcribing";
   const buttonLabel =
     status === "recording"
       ? `Recording voice note, ${formatDuration(seconds)}`
@@ -375,48 +377,61 @@ export default function VoiceDictation({
             </button>
           </div>
 
-          <label className="mt-3 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-            <input
-              type="checkbox"
-              checked={privacyConfirmed}
-              onChange={(event) => setPrivacyConfirmed(event.target.checked)}
-              disabled={busy}
-              className="mt-1 h-4 w-4 shrink-0 accent-cyan-700"
-            />
-            <span>
-              I will use learner initials only and will not record medical,
-              safeguarding, family-contact or other sensitive information. Audio is
-              sent to OpenAI for transcription and is not saved by OASIS.
-            </span>
-          </label>
+          {preparingTranscript ? (
+            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-sm font-semibold text-slate-900">Preparing your transcript…</p>
+              <div aria-hidden="true" className="mt-3 space-y-2.5">
+                <div className={`${styles.revealLine} h-2 w-full rounded-full bg-slate-200`} />
+                <div className={`${styles.revealLine} h-2 w-5/6 rounded-full bg-slate-200`} />
+                <div className={`${styles.revealLine} h-2 w-3/5 rounded-full bg-slate-200`} />
+              </div>
+            </div>
+          ) : (
+            <>
+              <label className="mt-3 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={privacyConfirmed}
+                  onChange={(event) => setPrivacyConfirmed(event.target.checked)}
+                  disabled={busy}
+                  className="mt-1 h-4 w-4 shrink-0 accent-cyan-700"
+                />
+                <span>
+                  I will use learner initials only and will not record medical,
+                  safeguarding, family-contact or other sensitive information. Audio is
+                  sent to OpenAI for transcription and is not saved by OASIS.
+                </span>
+              </label>
 
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            {status === "recording" ? (
-              <button
-                type="button"
-                onClick={stopRecording}
-                className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-700"
-              >
-                Stop recording · {formatDuration(seconds)}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void startRecording()}
-                disabled={disabled || busy || !privacyConfirmed}
-                className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-              >
-                {status === "requesting"
-                  ? "Opening microphone…"
-                  : status === "transcribing"
-                    ? "Transcribing and polishing…"
-                    : "Start recording"}
-              </button>
-            )}
-            <span className="text-xs text-slate-500">
-              Up to 3 minutes. You can edit the draft before saving.
-            </span>
-          </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                {status === "recording" ? (
+                  <button
+                    type="button"
+                    onClick={stopRecording}
+                    className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-700"
+                  >
+                    Stop recording · {formatDuration(seconds)}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void startRecording()}
+                    disabled={disabled || busy || !privacyConfirmed}
+                    className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                  >
+                    {status === "requesting"
+                      ? "Opening microphone…"
+                      : status === "transcribing"
+                        ? "Transcribing and polishing…"
+                        : "Start recording"}
+                  </button>
+                )}
+                <span className="text-xs text-slate-500">
+                  Up to 3 minutes. You can edit the draft before saving.
+                </span>
+              </div>
+            </>
+          )}
 
           {error && (
             <p role="alert" className="mt-3 text-xs font-semibold text-red-700">
@@ -426,7 +441,7 @@ export default function VoiceDictation({
           </div>
         </>
       )}
-      <span role="status" className="sr-only">{message}</span>
+      <span role="status" className="sr-only">{preparingTranscript ? "Preparing your transcript…" : message}</span>
     </div>
   );
 }

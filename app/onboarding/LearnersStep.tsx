@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Papa from "papaparse";
 import {
-  birthMonthToStoredDate,
   formatLearnerBirthMonthYear,
   getLearnerInitials,
   isLearnerInitial,
   normaliseLearnerBirthMonth,
   normaliseLearnerInitial,
 } from "@/lib/learner-privacy";
+
+const birthMonths = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
 
 type Learner = {
   id: string;
@@ -51,8 +55,12 @@ export default function LearnersStep({
   const [lastName, setLastName] = useState("");
   const [externalId, setExternalId] = useState("");
   const [className, setClassName] = useState("");
-  const [dateOfBirth, setDateOfBirth] =
-    useState("");
+  const [birthMonth, setBirthMonth] = useState("");
+  const [birthYear, setBirthYear] = useState("");
+  const [birthDateError, setBirthDateError] = useState("");
+  const birthMonthRef = useRef<HTMLSelectElement>(null);
+  const birthYearRef = useRef<HTMLInputElement>(null);
+  const birthDateErrorId = useId();
 
   const [importRows, setImportRows] = useState<
     ImportRow[]
@@ -109,6 +117,19 @@ export default function LearnersStep({
       return;
     }
 
+    const birthDate = normaliseLearnerBirthMonth(
+      birthMonth || birthYear ? `${birthYear}-${birthMonth}` : ""
+    );
+    if (!birthDate.isValid) {
+      setBirthDateError(!birthMonth
+        ? "Choose a birth month."
+        : birthYear.length !== 4
+          ? "Enter a four-digit birth year."
+          : "Enter a birth month and year from 1900 up to the current month.");
+      (!birthMonth ? birthMonthRef : birthYearRef).current?.focus();
+      return;
+    }
+
     try {
       setIsSaving(true);
       setError("");
@@ -125,7 +146,7 @@ export default function LearnersStep({
               firstName: normaliseLearnerInitial(firstName),
               lastName: normaliseLearnerInitial(lastName),
               className: className.trim(),
-              dateOfBirth: birthMonthToStoredDate(dateOfBirth),
+              dateOfBirth: birthDate.date,
             },
           ],
         }),
@@ -143,7 +164,8 @@ export default function LearnersStep({
       setLastName("");
       setExternalId("");
       setClassName("");
-      setDateOfBirth("");
+      setBirthMonth("");
+      setBirthYear("");
 
       await loadLearners();
     } catch (error) {
@@ -472,16 +494,51 @@ function downloadTemplate() {
                 className="rounded-xl border border-slate-300 px-4 py-3 text-slate-900"
               />
 
-              <input
-                type="month"
-                value={dateOfBirth}
-                onChange={(event) =>
-                  setDateOfBirth(event.target.value)
-                }
-                max={new Date().toISOString().slice(0, 7)}
-                aria-label="Birth month and year"
-                className="rounded-xl border border-slate-300 px-4 py-3 text-slate-900"
-              />
+              <fieldset className="min-w-0 sm:col-span-2">
+                <legend className="sr-only">Birth month and year (optional)</legend>
+                <div className="grid max-w-sm grid-cols-[minmax(0,1fr)_minmax(0,6rem)] gap-3">
+                  <label className="min-w-0 text-sm font-medium text-slate-700">
+                    Birth month
+                    <select
+                      ref={birthMonthRef}
+                      value={birthMonth}
+                      onChange={(event) => {
+                        setBirthMonth(event.target.value);
+                        setBirthDateError("");
+                      }}
+                      aria-describedby={birthDateError ? birthDateErrorId : undefined}
+                      className="mt-1 block w-full rounded-xl border border-slate-300 bg-white py-3 pl-3 text-slate-900"
+                    >
+                      <option value="">Select month</option>
+                      {birthMonths.map((month, index) => (
+                        <option key={month} value={String(index + 1).padStart(2, "0")}>{month}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="min-w-0 text-sm font-medium text-slate-700">
+                    Birth year
+                    <input
+                      ref={birthYearRef}
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={4}
+                      value={birthYear}
+                      placeholder="YYYY"
+                      onChange={(event) => {
+                        setBirthYear(event.target.value.replace(/\D/g, "").slice(0, 4));
+                        setBirthDateError("");
+                      }}
+                      aria-describedby={birthDateError ? birthDateErrorId : undefined}
+                      className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-slate-900"
+                    />
+                  </label>
+                </div>
+                {birthDateError && (
+                  <p id={birthDateErrorId} role="alert" className="mt-2 text-sm font-medium text-red-700">
+                    {birthDateError}
+                  </p>
+                )}
+              </fieldset>
             </div>
 
             <p className="mt-2 text-xs text-slate-500">
