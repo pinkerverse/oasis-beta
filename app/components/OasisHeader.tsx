@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useId, useRef, useState, type MouseEvent } from "react";
 
 import AccountModal from "@/app/components/AccountModal";
 import LeuvenIcon from "@/app/components/LeuvenIcon";
@@ -13,6 +14,7 @@ import ClassActionModals, {
 import ObservationInboxModal from "@/app/components/ObservationInboxModal";
 import { usePwaInstall } from "@/app/components/PwaInstallProvider";
 import AppearanceToggle from "@/app/components/AppearanceToggle";
+import { animateHeaderEntrance, type HeaderPanel } from "@/app/components/header-panel-motion";
 import { inboxBadgeLabel } from "@/lib/observation-inbox";
 import { createClient as createBrowserSupabaseClient } from "@/lib/supabase/client";
 
@@ -154,10 +156,12 @@ export default function OasisHeader({
   todaysFocusActive = false,
   settingsActive = false,
 }: OasisHeaderProps) {
+  const router = useRouter();
   const { isStandalone, openInstallGuide } = usePwaInstall();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showToolsMenu, setShowToolsMenu] = useState(false);
   const toolsMenuId = useId();
+  const profileMenuId = useId();
   const toolsRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const toolsButtonRef = useRef<HTMLButtonElement>(null);
@@ -299,11 +303,10 @@ export default function OasisHeader({
       ? accountEmail.slice(0, 2).toUpperCase()
       : "ME";
 
-  function runPanelAction(panel: string, callback?: () => void, trigger?: HTMLButtonElement) {
-    if (trigger && (isClassActionPanel(panel) || panel === "documents")) {
-      const opener = toolsRef.current?.contains(trigger) ? toolsButtonRef.current : trigger;
-      opener?.focus({ preventScroll: true });
-    }
+  function runPanelAction(panel: HeaderPanel, callback: (() => void) | undefined, trigger: HTMLButtonElement) {
+    animateHeaderEntrance(trigger, panel);
+    const opener = toolsRef.current?.contains(trigger) ? toolsButtonRef.current : trigger;
+    opener?.focus({ preventScroll: true });
     setShowToolsMenu(false);
     setShowProfileMenu(false);
     if (callback) {
@@ -316,10 +319,11 @@ export default function OasisHeader({
       return;
     }
 
-    window.location.assign(panelHref(panel, selectedLearnerIds));
+    router.push(panelHref(panel, selectedLearnerIds));
   }
 
-  function openSettings() {
+  function openSettings(event: MouseEvent<HTMLButtonElement>) {
+    animateHeaderEntrance(event.currentTarget, onSettings || hasClass ? "settings" : "account");
     const opener = showToolsMenu ? toolsButtonRef.current : profileButtonRef.current;
     opener?.focus({ preventScroll: true });
     setShowToolsMenu(false);
@@ -331,20 +335,22 @@ export default function OasisHeader({
     }
 
     if (hasClass) {
-      window.location.assign(panelHref("settings", []));
+      router.push(panelHref("settings", []));
       return;
     }
 
     setShowAccountModal(true);
   }
 
-  function openAccount() {
+  function openAccount(event: MouseEvent<HTMLButtonElement>) {
+    animateHeaderEntrance(event.currentTarget, "account");
     profileButtonRef.current?.focus({ preventScroll: true });
     setShowProfileMenu(false);
     setShowAccountModal(true);
   }
 
-  function openInstall() {
+  function openInstall(event: MouseEvent<HTMLButtonElement>) {
+    animateHeaderEntrance(event.currentTarget, "install");
     setShowToolsMenu(false);
     setShowProfileMenu(false);
     openInstallGuide();
@@ -436,7 +442,11 @@ export default function OasisHeader({
 
               <button
                 type="button"
-                onClick={() => setShowObservationInbox(true)}
+                onClick={(event) => {
+                  animateHeaderEntrance(event.currentTarget, "inbox");
+                  event.currentTarget.focus({ preventScroll: true });
+                  setShowObservationInbox(true);
+                }}
                 aria-label={`Observation Inbox${observationInboxCount ? `, ${observationInboxCount} awaiting review` : ""}`}
                 className={actionButtonClasses(showObservationInbox)}
               >
@@ -517,7 +527,11 @@ export default function OasisHeader({
           {hasClass && (
             <div ref={toolsRef} className="relative">
               <button ref={toolsButtonRef} type="button" aria-label="Tools" aria-expanded={showToolsMenu} aria-controls={toolsMenuId}
-                onClick={() => { setShowToolsMenu((current) => !current); setShowProfileMenu(false); }}
+                onClick={(event) => {
+                  if (!showToolsMenu) animateHeaderEntrance(event.currentTarget, { menuId: toolsMenuId });
+                  setShowToolsMenu(!showToolsMenu);
+                  setShowProfileMenu(false);
+                }}
                 className={actionButtonClasses(showToolsMenu || activePage === "leuven" || ptcNotesActive || reportHelperActive || documentUploadActive || reportFormatsActive || settingsActive)}>
                 <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
                 <HeaderTooltip label="Tools" />
@@ -526,9 +540,9 @@ export default function OasisHeader({
                 <div className="px-3 pb-2 pt-2"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-cyan-700">Classroom tools</p></div>
                 <button type="button" aria-label="Upload documents" onClick={(event) => runPanelAction("documents", onUploadDocuments, event.currentTarget)} className={toolItemClasses}><ToolMenuContent icon="upload" label="Upload documents" description="Add private learner context" /></button>
                 <div className="mx-3 mb-2 mt-3 border-t border-slate-100 pt-3"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Reports & reflection</p></div>
-                <button type="button" aria-label="PTC Notes" onClick={() => runPanelAction("ptc", onPTCNotes)} disabled={ptcNotesRequiresLearnerSelection && !hasLearnerSelection} className={toolItemClasses}><ToolMenuContent icon="ptc" label="PTC Notes" description={ptcNotesRequiresLearnerSelection && !hasLearnerSelection ? "Select a learner in My Class" : "Prepare conference summaries"} /></button>
-                <button type="button" aria-label="Report Helper" onClick={() => runPanelAction("report", onReportHelper)} className={toolItemClasses}><ToolMenuContent icon="report" label="Report Helper" description="Prepare and export mid-year reports" /></button>
-                <button type="button" aria-label="School report formats" onClick={() => runPanelAction("report-formats", onReportFormats)} className={toolItemClasses}><ToolMenuContent icon="settings" label="School report formats" description="Teach OASIS your required structure" /></button>
+                <button type="button" aria-label="PTC Notes" onClick={(event) => runPanelAction("ptc", onPTCNotes, event.currentTarget)} disabled={ptcNotesRequiresLearnerSelection && !hasLearnerSelection} className={toolItemClasses}><ToolMenuContent icon="ptc" label="PTC Notes" description={ptcNotesRequiresLearnerSelection && !hasLearnerSelection ? "Select a learner in My Class" : "Prepare conference summaries"} /></button>
+                <button type="button" aria-label="Report Helper" onClick={(event) => runPanelAction("report", onReportHelper, event.currentTarget)} className={toolItemClasses}><ToolMenuContent icon="report" label="Report Helper" description="Prepare and export mid-year reports" /></button>
+                <button type="button" aria-label="School report formats" onClick={(event) => runPanelAction("report-formats", onReportFormats, event.currentTarget)} className={toolItemClasses}><ToolMenuContent icon="settings" label="School report formats" description="Teach OASIS your required structure" /></button>
                 <div className="mt-2 border-t border-slate-100 pt-2 md:hidden">
                   <Link href="/" aria-current={classActive ? "page" : undefined} onClick={() => setShowToolsMenu(false)} className={toolItemClasses}><ToolMenuContent icon="class" label="Your Class" /></Link>
                   <button type="button" aria-label="Teacher Note" onClick={(event) => runPanelAction("teacher-note", onTeacherNote, event.currentTarget)} className={toolItemClasses}><ToolMenuContent icon="note" label="Teacher Note" /></button>
@@ -547,8 +561,13 @@ export default function OasisHeader({
             <button
               ref={profileButtonRef}
               type="button"
-              onClick={() => { setShowProfileMenu((current) => !current); setShowToolsMenu(false); }}
+              onClick={(event) => {
+                if (!showProfileMenu) animateHeaderEntrance(event.currentTarget, { menuId: profileMenuId });
+                setShowProfileMenu(!showProfileMenu);
+                setShowToolsMenu(false);
+              }}
               aria-expanded={showProfileMenu}
+              aria-controls={profileMenuId}
               aria-haspopup="menu"
               aria-label="Profile menu"
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition sm:h-11 sm:w-11 ${
@@ -562,6 +581,7 @@ export default function OasisHeader({
 
             {showProfileMenu && (
               <div
+                id={profileMenuId}
                 role="menu"
                 className="absolute right-0 top-full mt-2 max-h-[calc(100dvh-6rem-env(safe-area-inset-top))] w-52 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
               >

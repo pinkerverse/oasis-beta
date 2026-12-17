@@ -163,6 +163,8 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
   const [customInstruction, setCustomInstruction] = useState("");
   const [suggestion, setSuggestion] = useState("");
   const [copiedId, setCopiedId] = useState("");
+  const copyTimerRef = useRef<number | undefined>(undefined);
+  const copySequenceRef = useRef(0);
   const [processingClock, setProcessingClock] = useState(() => Date.now());
   const [learningReview, setLearningReview] = useState<LearningReview | null>(null);
   const [learningFramework, setLearningFramework] = useState<FrameworkDefinition | null>(null);
@@ -226,6 +228,11 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
       activeLoad?.abort();
     };
   }, [loadInbox]);
+
+  useEffect(() => () => {
+    window.clearTimeout(copyTimerRef.current);
+    copySequenceRef.current++;
+  }, []);
 
   useEffect(() => {
     const refresh = (event: Event) => {
@@ -559,24 +566,35 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
     }
   }
 
-  async function copyObservation(observation: InboxObservation) {
+  async function copyObservation(observation: InboxObservation, button: HTMLButtonElement) {
+    const sequence = ++copySequenceRef.current;
     const value = observation.observation_category === "share_later" && observation.parent_friendly_text?.trim()
       ? observation.parent_friendly_text
       : observation.observation || "";
     try {
       await navigator.clipboard.writeText(value);
     } catch {
+      if (sequence !== copySequenceRef.current || !button.isConnected) return;
       const textarea = document.createElement("textarea");
       textarea.value = value;
       textarea.style.position = "fixed";
       textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      textarea.remove();
+      (button.closest('[role="dialog"]') ?? document.body).appendChild(textarea);
+      try {
+        textarea.select();
+        if (!document.execCommand("copy")) throw new Error("Clipboard unavailable");
+      } catch {
+        setError("Could not copy this observation.");
+        return;
+      } finally {
+        textarea.remove();
+        button.focus({ preventScroll: true });
+      }
     }
+    if (sequence !== copySequenceRef.current) return;
+    window.clearTimeout(copyTimerRef.current);
     setCopiedId(observation.id);
-    window.setTimeout(() => setCopiedId(""), 1800);
+    copyTimerRef.current = window.setTimeout(() => setCopiedId(""), 1800);
   }
 
   async function retryAnalysis(observation: InboxObservation) {
@@ -651,6 +669,7 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
           </div>
           <button ref={closeButtonRef} type="button" onClick={requestClose} aria-label="Close Observation Inbox" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-900"><Icon name="close" /></button>
         </header>
+        <span role="status" className="sr-only">{copiedId ? "Observation copied." : ""}</span>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7">
           <div className="space-y-4">
@@ -755,7 +774,13 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
                             ) : (
                               <>
                                 <button type="button" onClick={() => void openLearningReview(observation)} className="inline-flex items-center gap-2 rounded-xl border border-cyan-200 bg-cyan-50 px-3 py-2 text-sm font-semibold text-cyan-800 hover:bg-cyan-100"><Icon name="learning" className="h-4 w-4" />View learning</button>
-                                <button type="button" onClick={() => void copyObservation(observation)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"><Icon name="copy" className="h-4 w-4" />{copiedId === observation.id ? "Copied" : "Copy"}</button>
+                                <button type="button" onClick={(event) => void copyObservation(observation, event.currentTarget)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                                  <span aria-hidden="true" className="relative h-4 w-4">
+                                    <Icon name="copy" className={`absolute inset-0 h-4 w-4 motion-safe:transition-[opacity,filter] motion-safe:duration-200 ${copiedId === observation.id ? "opacity-0 motion-safe:blur-[3px]" : "opacity-100"}`} />
+                                    <Icon name="check" className={`absolute inset-0 h-4 w-4 text-emerald-700 motion-safe:transition-[opacity,filter] motion-safe:duration-200 ${copiedId === observation.id ? "opacity-100" : "opacity-0 motion-safe:blur-[3px]"}`} />
+                                  </span>
+                                  <span className="min-w-11 text-left">{copiedId === observation.id ? "Copied" : "Copy"}</span>
+                                </button>
                                 {observation.sharing_status === "not_ready" && (!observation.parent_friendly_text?.trim() || observation.observation_category !== "share_later") && <button type="button" onClick={() => beginPreparingToShare(observation)} className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700">Prepare for sharing</button>}
                                 {observation.sharing_status === "not_ready" && observation.observation_category === "share_later" && Boolean(observation.parent_friendly_text?.trim()) && <button type="button" onClick={() => void updateObservation(observation.id, { action: "ready_to_share" })} className="rounded-xl bg-indigo-700 px-3 py-2 text-sm font-semibold text-white">Approve for sharing</button>}
                                 {observation.sharing_status === "ready_to_share" && <button type="button" onClick={() => void updateObservation(observation.id, { action: "mark_shared" })} className="rounded-xl bg-cyan-700 px-3 py-2 text-sm font-semibold text-white">Mark as shared</button>}

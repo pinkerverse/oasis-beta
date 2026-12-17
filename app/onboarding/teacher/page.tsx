@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import BaselineStep from "../BaselineStep";
 import LearnersStep from "../LearnersStep";
+import OnboardingProgress from "../OnboardingProgress";
 import { getLearnerInitials } from "@/lib/learner-privacy";
 
 type Context = {
@@ -111,6 +112,14 @@ export default function TeacherOnboardingPage() {
               </p>
             </div>
           </div>
+
+          {context && (
+            <OnboardingProgress
+              step={context.shared || step === "learners" ? 1 : 2}
+              total={context.shared ? 1 : 2}
+              name={context.shared ? "Confirm your class" : step === "learners" ? "Learners" : "Baseline"}
+            />
+          )}
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl bg-slate-50 px-4 py-3">

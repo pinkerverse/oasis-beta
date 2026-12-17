@@ -106,11 +106,13 @@ function ModalShell({
   children,
   description,
   onClose,
+  panel,
   title,
 }: {
   children: React.ReactNode;
   description: string;
   onClose: () => void;
+  panel: ClassActionPanel;
   title: string;
 }) {
   return (
@@ -122,6 +124,7 @@ function ModalShell({
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        data-header-panel={panel}
         className="oasis-modal-surface w-full max-w-5xl rounded-3xl bg-white shadow-2xl"
       >
         <div className="oasis-modal-header sticky top-0 z-20 flex items-start justify-between gap-4 rounded-t-3xl border-b border-slate-200 bg-white px-5 py-5 sm:px-7">
@@ -142,10 +145,12 @@ function ModalShell({
 function ContextMessage({
   error,
   onClose,
+  panel,
   retry,
 }: {
   error: string;
   onClose: () => void;
+  panel: ClassActionPanel;
   retry: () => void;
 }) {
   return (
@@ -153,6 +158,7 @@ function ContextMessage({
       title="Classroom action"
       description="The window is ready, but its class information could not be loaded."
       onClose={onClose}
+      panel={panel}
     >
       <div className="p-6 sm:p-8">
         <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -191,7 +197,7 @@ function LoadingModal({ panel, onClose }: { panel: ClassActionPanel; onClose: ()
           ];
 
   return (
-    <ModalShell title={copy[0]} description={copy[1]} onClose={onClose}>
+    <ModalShell title={copy[0]} description={copy[1]} onClose={onClose} panel={panel}>
       <div className="space-y-3 p-6 sm:p-8" aria-label="Loading class information">
         <div className="h-12 animate-pulse rounded-2xl bg-slate-100" />
         <div className="h-28 animate-pulse rounded-2xl bg-slate-100" />
@@ -363,6 +369,7 @@ function ObservationModal({
       title="Add Observation"
       description="Capture now, then review and confirm the learning matches from the Observation Inbox."
       onClose={onClose}
+      panel="observation"
     >
       <div className="p-5 sm:p-7">
         <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
@@ -555,6 +562,7 @@ function FocusModal({
       title={showTomorrow ? "Tomorrow’s Focus" : "Today’s Focus"}
       description="One shared view of the most useful opportunities suggested by the latest saved class evidence."
       onClose={onClose}
+      panel="focus"
     >
       <div className="p-5 sm:p-7">
         <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
@@ -918,6 +926,7 @@ export default function ClassActionModals({
       <div ref={modalFocusRef}><ContextMessage
         error={error}
         onClose={onClose}
+        panel={panel}
         retry={() => {
           setError("");
           cachedContext = null;

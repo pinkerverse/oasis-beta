@@ -3,9 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { createClient } from "@/lib/supabase/client";
+import { focusPasswordError } from "@/lib/password-feedback";
 
 export default function AcceptInvitationPage() {
   const router = useRouter();
@@ -14,6 +15,9 @@ export default function AcceptInvitationPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [invalidPasswordField, setInvalidPasswordField] = useState<"password" | "confirmation" | null>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const confirmationRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [schoolName, setSchoolName] = useState("");
   const [workspaceName, setWorkspaceName] = useState("");
@@ -103,6 +107,7 @@ export default function AcceptInvitationPage() {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setInvalidPasswordField(null);
 
     if (name.trim().length < 2) {
       setError("Enter your name.");
@@ -111,11 +116,15 @@ export default function AcceptInvitationPage() {
 
     if (password.length < 8) {
       setError("Use at least eight characters for your password.");
+      setInvalidPasswordField("password");
+      focusPasswordError(passwordRef.current);
       return;
     }
 
     if (password !== confirmPassword) {
       setError("The passwords do not match.");
+      setInvalidPasswordField("confirmation");
+      focusPasswordError(confirmationRef.current);
       return;
     }
 
@@ -127,7 +136,13 @@ export default function AcceptInvitationPage() {
         data: { full_name: name.trim() },
       });
 
-      if (updateError) throw updateError;
+      if (updateError) {
+        if (updateError.code === "weak_password" || updateError.code === "same_password") {
+          setInvalidPasswordField("password");
+          focusPasswordError(passwordRef.current);
+        }
+        throw updateError;
+      }
 
       if (schoolName && invitationKind !== "platform-beta") {
         const response = await fetch(
@@ -263,12 +278,21 @@ export default function AcceptInvitationPage() {
               </label>
               <input
                 id="password"
+                ref={passwordRef}
                 type="password"
                 autoComplete="new-password"
                 required
                 minLength={8}
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                aria-invalid={invalidPasswordField === "password" || undefined}
+                aria-describedby={invalidPasswordField === "password" ? "invitation-error" : undefined}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  if (invalidPasswordField) {
+                    setInvalidPasswordField(null);
+                    setError("");
+                  }
+                }}
                 className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100"
               />
             </div>
@@ -282,18 +306,28 @@ export default function AcceptInvitationPage() {
               </label>
               <input
                 id="confirm-password"
+                ref={confirmationRef}
                 type="password"
                 autoComplete="new-password"
                 required
                 minLength={8}
                 value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
+                aria-invalid={invalidPasswordField === "confirmation" || undefined}
+                aria-describedby={invalidPasswordField === "confirmation" ? "invitation-error" : undefined}
+                onChange={(event) => {
+                  setConfirmPassword(event.target.value);
+                  if (invalidPasswordField === "confirmation") {
+                    setInvalidPasswordField(null);
+                    setError("");
+                  }
+                }}
                 className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100"
               />
             </div>
 
             {error && (
               <p
+                id="invitation-error"
                 role="alert"
                 className="rounded-xl bg-red-50 px-4 py-3 text-sm leading-6 text-red-700"
               >

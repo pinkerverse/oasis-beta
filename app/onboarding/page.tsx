@@ -7,6 +7,7 @@ import LearnersStep from "./LearnersStep";
 import FrameworkStep from "./FrameworkStep";
 import BaselineStep from "./BaselineStep";
 import AssessmentSetupStep from "./AssessmentSetupStep";
+import OnboardingProgress from "./OnboardingProgress";
 
 type AccountMode = "teacher" | "school_admin" | "both";
 
@@ -530,9 +531,7 @@ export default function OnboardingPage() {
           Set up your school
         </h1>
 
-        <p className="mt-2 text-slate-600">
-          Step {visibleStepIndex + 1} of {journeySteps.length}: {currentStepName}
-        </p>
+        {!isLoading && <OnboardingProgress step={visibleStepIndex + 1} total={journeySteps.length} name={currentStepName} />}
 
         <div className="mt-8 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
           {isLoading ? (

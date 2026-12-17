@@ -2,10 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
+import { focusPasswordError } from "@/lib/password-feedback";
 import FeatureBubbles from "./FeatureBubbles";
 
 type AuthMode = "signin" | "signup" | "forgot" | "reset" | "request";
@@ -68,6 +69,8 @@ function LoginForm() {
   const [error, setError] = useState(searchParams.get("error") ?? "");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [invalidPassword, setInvalidPassword] = useState(false);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   function changeMode(nextMode: AuthMode) {
     setMode(nextMode);
@@ -75,6 +78,7 @@ function LoginForm() {
     setConfirmPassword("");
     setError("");
     setMessage("");
+    setInvalidPassword(false);
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -82,13 +86,20 @@ function LoginForm() {
     setLoading(true);
     setError("");
     setMessage("");
+    setInvalidPassword(false);
 
     try {
       if (mode === "signin") {
         const { error: signInError } =
           await supabase.auth.signInWithPassword({ email, password });
 
-        if (signInError) throw signInError;
+        if (signInError) {
+          if (signInError.code === "invalid_credentials") {
+            setInvalidPassword(true);
+            focusPasswordError(passwordRef.current);
+          }
+          throw signInError;
+        }
 
         router.push("/");
         router.refresh();
@@ -411,12 +422,21 @@ function LoginForm() {
                 </div>
                 <input
                   id="password"
+                  ref={passwordRef}
                   type="password"
                   autoComplete={mode === "signin" ? "current-password" : "new-password"}
                   required
                   minLength={mode === "signin" ? undefined : 8}
                   value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  aria-invalid={invalidPassword || undefined}
+                  aria-describedby={invalidPassword ? "login-error" : undefined}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    if (invalidPassword) {
+                      setInvalidPassword(false);
+                      setError("");
+                    }
+                  }}
                   className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100"
                 />
               </div>
@@ -441,7 +461,7 @@ function LoginForm() {
             )}
 
             {error && (
-              <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+              <p id="login-error" role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
                 {error}
               </p>
             )}
