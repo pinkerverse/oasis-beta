@@ -1,0 +1,6 @@
+@media (prefers-reduced-motion: no-preference) {
+  .magnetic:enabled > span {
+    translate: var(--magnetic-x, 0px) var(--magnetic-y, 0px);
+    transition: translate 160ms ease-out, background-color 150ms;
+  }
+}

@@ -60,13 +60,13 @@
   .bubble:nth-child(2) { animation-delay: -11s; }
   .bubble:nth-child(3) { animation-delay: -7s; }
   .bubble:nth-child(4) { animation-delay: -9s; }
-  .bubble:nth-child(5) { animation-delay: -1s; }
+  .bubble:nth-child(5) { animation-delay: 0s; }
   .bubble:nth-child(6) { animation-delay: -14s; }
   .bubble:nth-child(7) { animation-delay: -21s; }
   .bubble:nth-child(8) { animation-delay: -29s; }
   .bubble:nth-child(9) { animation-delay: -25s; }
   .bubble:nth-child(10) { animation-delay: -27s; }
-  .bubble:nth-child(11) { animation-delay: -19s; }
+  .bubble:nth-child(11) { animation-delay: -18s; }
   .bubble:nth-child(12) { animation-delay: -32s; }
 
   .label {
@@ -111,10 +111,19 @@
 }
 
 @keyframes drift {
-  0% { opacity: 0; transform: translateY(35px); }
-  8% { opacity: 1; }
+  0% {
+    opacity: 0;
+    transform: translateY(35px) scale(0.91);
+    animation-timing-function: ease-out;
+  }
+  1.6% {
+    opacity: 1;
+    transform: translateY(28px) scale(1.045);
+    animation-timing-function: ease-in-out;
+  }
+  2.7% { opacity: 1; transform: translateY(25px) scale(1); }
   36% { opacity: 1; }
-  46%, 100% { opacity: 0; transform: translateY(-35px); }
+  46%, 100% { opacity: 0; transform: translateY(-35px) scale(1); }
 }
 
 @media screen and (min-width: 1100px) {

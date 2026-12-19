@@ -3,17 +3,31 @@
 import OasisLoading from "@/app/components/OasisLoading";
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense, useRef, useState } from "react";
+import { Suspense, useRef, useState, type PointerEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
 import { focusPasswordError } from "@/lib/password-feedback";
 import FeatureBubbles from "./FeatureBubbles";
+import styles from "./sign-in-button.module.css";
 
 type AuthMode = "signin" | "signup" | "forgot" | "reset" | "request";
 
 const INVITATION_ONLY_BETA =
   process.env.NEXT_PUBLIC_BETA_INVITE_ONLY !== "false";
+
+function moveSignInButton(event: PointerEvent<HTMLButtonElement>) {
+  if (event.pointerType !== "mouse") return;
+  const button = event.currentTarget;
+  const { left, top, width, height } = button.getBoundingClientRect();
+  button.style.setProperty("--magnetic-x", `${((event.clientX - left) / width - 0.5) * 12}px`);
+  button.style.setProperty("--magnetic-y", `${((event.clientY - top) / height - 0.5) * 8}px`);
+}
+
+function resetSignInButton(event: PointerEvent<HTMLButtonElement>) {
+  event.currentTarget.style.removeProperty("--magnetic-x");
+  event.currentTarget.style.removeProperty("--magnetic-y");
+}
 
 const AUTH_COPY: Record<
   AuthMode,
@@ -476,9 +490,14 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-slate-900 px-4 py-3 font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              onPointerMove={mode === "signin" ? moveSignInButton : undefined}
+              onPointerLeave={resetSignInButton}
+              onPointerCancel={resetSignInButton}
+              className={`group w-full rounded-xl font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 ${mode === "signin" ? styles.magnetic : ""}`}
             >
-              {loading ? copy.loading : copy.submit}
+              <span className="pointer-events-none block rounded-xl bg-slate-900 px-4 py-3 transition-colors group-hover:bg-slate-700">
+                {loading ? copy.loading : copy.submit}
+              </span>
             </button>
           </form>
 
