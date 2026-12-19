@@ -13,6 +13,7 @@ test("the PWA declares iPad standalone and safe-area support", () => {
   const appManifest = manifest();
 
   assert.match(layout, /appleWebApp:\s*\{[\s\S]*capable:\s*true/);
+  assert.match(layout, /statusBarStyle:\s*"black-translucent"/);
   assert.match(layout, /viewportFit:\s*"cover"/);
   assert.equal(appManifest.display, "standalone");
   assert.equal(appManifest.orientation, "any");
