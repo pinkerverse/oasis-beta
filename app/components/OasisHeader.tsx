@@ -17,6 +17,7 @@ import AppearanceToggle from "@/app/components/AppearanceToggle";
 import { animateHeaderEntrance, type HeaderPanel } from "@/app/components/header-panel-motion";
 import { inboxBadgeLabel } from "@/lib/observation-inbox";
 import { createClient as createBrowserSupabaseClient } from "@/lib/supabase/client";
+import styles from "./oasis-header.module.css";
 
 type HeaderPage =
   | "class"
@@ -68,7 +69,7 @@ function panelHref(panel: string, selectedLearnerIds: string[]) {
 }
 
 function actionButtonClasses(active: boolean) {
-  return `group relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border p-0 text-sm font-semibold shadow-sm transition active:border-slate-900 active:bg-slate-900 active:text-white sm:h-11 sm:w-11 ${
+  return `${styles.hoverLift} group relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border p-0 text-sm font-semibold shadow-sm transition active:border-slate-900 active:bg-slate-900 active:text-white sm:h-11 sm:w-11 ${
     active
       ? "border-slate-900 bg-slate-900 text-white"
       : "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50"
@@ -588,7 +589,7 @@ export default function OasisHeader({
               aria-controls={profileMenuId}
               aria-haspopup="menu"
               aria-label="Profile menu"
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition sm:h-11 sm:w-11 ${
+              className={`${styles.hoverLift} relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition sm:h-11 sm:w-11 ${
                 showProfileMenu
                   ? "border-slate-900 bg-slate-900 text-white"
                   : "border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100"
