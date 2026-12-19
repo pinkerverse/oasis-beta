@@ -97,6 +97,13 @@ async function loadFocusContext(date: string, signal?: AbortSignal) {
   return await response.json() as ClassActionContext;
 }
 
+async function loadCaptureRoster(signal: AbortSignal): Promise<Learner[]> {
+  const response = await fetch("/api/learners", { cache: "no-store", signal });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || "Learners could not be loaded.");
+  return Array.isArray(result.learners) ? result.learners : [];
+}
+
 function todayInputValue() {
   const now = new Date();
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
@@ -206,18 +213,20 @@ function LoadingModal({ panel, onClose }: { panel: ClassActionPanel; onClose: ()
 }
 
 function ObservationModal({
-  context,
+  learners,
+  frameworkKey,
   initialLearnerIds,
   onClose,
   onSaved,
 }: {
-  context: ClassActionContext;
+  learners: Learner[];
+  frameworkKey?: string;
   initialLearnerIds: string[];
   onClose: () => void;
   onSaved?: () => void | Promise<void>;
 }) {
   const validInitialLearners = initialLearnerIds.filter((id) =>
-    context.learners.some((learner) => learner.id === id)
+    learners.some((learner) => learner.id === id)
   );
   const [selectedLearners, setSelectedLearners] = useState(validInitialLearners);
   const [observationDate, setObservationDate] = useState(todayInputValue);
@@ -235,7 +244,7 @@ function ObservationModal({
   }
 
   async function analyseSavedObservations(
-    savedObservations: Array<{ id?: string; learner_ids?: string[] }>,
+    savedObservations: Array<{ id?: string; learner_ids?: string[]; framework_key?: string }>,
     safeObservation: string
   ) {
     try {
@@ -245,9 +254,9 @@ function ObservationModal({
         body: JSON.stringify({
           observation: safeObservation,
           observationDate,
-          frameworkKey: context.frameworkKey,
+          frameworkKey: savedObservations[0]?.framework_key ?? frameworkKey,
           learners: selectedLearners.map((id) => {
-            const learner = context.learners.find((item) => item.id === id);
+            const learner = learners.find((item) => item.id === id);
             return {
               id,
               name: learner ? getLearnerInitials(learner) : id,
@@ -315,7 +324,7 @@ function ObservationModal({
   async function saveObservation() {
     const safeObservation = replaceLearnerNamesWithInitials(
       observation,
-      context.learners
+      learners
     );
     const draftReview = reviewPrivacyText(observation);
     const review = draftReview.requiresReview ? draftReview : reviewPrivacyText(safeObservation);
@@ -337,7 +346,7 @@ function ObservationModal({
           observation_date: observationDate,
           learner_ids: selectedLearners,
           observation_category: "unclassified",
-          framework_key: context.frameworkKey,
+          ...(frameworkKey ? { framework_key: frameworkKey } : { use_active_framework: true }),
         }),
       });
       const result = await response.json().catch(() => ({}));
@@ -380,7 +389,7 @@ function ObservationModal({
             </p>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            {context.learners.map((learner) => {
+            {learners.map((learner) => {
               const selected = selectedLearners.includes(learner.id);
               return (
                 <button
@@ -867,7 +876,9 @@ export default function ClassActionModals({
   onClose,
   onObservationSaved,
 }: Props) {
-  const [context, setContext] = useState<ClassActionContext | null>(() => panel === "focus" ? null : cachedContext);
+  const [context, setContext] = useState<ClassActionContext | null>(() => panel === "teacher-note" ? cachedContext : null);
+  const [captureLearners, setCaptureLearners] = useState<Learner[] | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
   const [activePanel, setActivePanel] = useState<ClassActionPanel | null>(panel);
   const [activeLearnerIds, setActiveLearnerIds] = useState(selectedLearnerIds);
@@ -883,32 +894,39 @@ export default function ClassActionModals({
   }, [activePanel, onClose, panel]);
 
   useEffect(() => {
-    if (!panel || context) return;
-    let cancelled = false;
+    if (!panel || context || captureLearners) return;
+    const controller = new AbortController();
 
-    void (panel === "focus" ? loadFocusContext(dailyFocusDates(new Date()).today) : loadContext())
-      .then((result) => {
-        if (!cancelled) setContext(result);
-      })
-      .catch((loadError) => {
-        if (!cancelled) {
+    async function loadPanel() {
+      try {
+        if (panel === "observation") {
+          const learners = await loadCaptureRoster(controller.signal);
+          if (!controller.signal.aborted) setCaptureLearners(learners);
+        } else {
+          const details = panel === "focus"
+            ? await loadFocusContext(dailyFocusDates(new Date()).today, controller.signal)
+            : await loadContext(attempt > 0);
+          if (!controller.signal.aborted) setContext(details);
+        }
+      } catch (loadError) {
+        if (!controller.signal.aborted) {
           setError(
             loadError instanceof Error
               ? loadError.message
               : "Classroom actions could not be loaded."
           );
         }
-      });
+      }
+    }
+    void loadPanel();
+    return () => controller.abort();
+  }, [attempt, captureLearners, context, panel]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [context, panel]);
-
+  const ready = context !== null || captureLearners !== null;
   const modalFocusRef = useModalFocus(
-    Boolean(panel && (panel !== "teacher-note" || !context || error)),
+    Boolean(panel && (panel !== "teacher-note" || !ready || error)),
     onClose,
-    `${context ? "ready" : "loading"}:${Boolean(error)}`
+    `${ready ? "ready" : "loading"}:${Boolean(error)}`
   );
   const observationFocusRef = useModalFocus(
     panel === "focus" && activePanel === "observation",
@@ -927,24 +945,14 @@ export default function ClassActionModals({
         panel={panel}
         retry={() => {
           setError("");
-          cachedContext = null;
-          setContext(null);
-          void (panel === "focus" ? loadFocusContext(dailyFocusDates(new Date()).today) : loadContext(true))
-            .then(setContext)
-            .catch((loadError) =>
-              setError(
-                loadError instanceof Error
-                  ? loadError.message
-                  : "Classroom actions could not be loaded."
-              )
-            );
+          setAttempt((current) => current + 1);
         }}
       /></div>,
       document.body
     );
   }
 
-  if (!context) {
+  if (!ready) {
     return createPortal(
       <div ref={modalFocusRef}><LoadingModal panel={activePanel} onClose={onClose} /></div>,
       document.body
@@ -953,7 +961,7 @@ export default function ClassActionModals({
 
   return createPortal(
     <div ref={modalFocusRef}>
-      {panel === "focus" && <div hidden={activePanel !== "focus"}>
+      {panel === "focus" && context && <div hidden={activePanel !== "focus"}>
         <FocusModal context={context} onClose={onClose}
           onAddObservation={(learnerIds, trigger) => {
             evidenceOpenerRef.current = trigger;
@@ -977,12 +985,13 @@ export default function ClassActionModals({
       {activePanel === "observation" &&
       <div ref={observationFocusRef}><ObservationModal
         key={`observation:${activeLearnerIds.join(",")}`}
-        context={context}
+        learners={captureLearners ?? context?.learners ?? []}
+        frameworkKey={context?.frameworkKey}
         initialLearnerIds={activeLearnerIds}
         onClose={closeActivePanel}
         onSaved={onObservationSaved}
       /></div>}
-      {activePanel === "teacher-note" &&
+      {activePanel === "teacher-note" && context &&
       <TeacherNoteModal
         key={`teacher-note:${activeLearnerIds.join(",")}:${focusPrompt?.guidanceId ?? ""}`}
         learners={context.learners}

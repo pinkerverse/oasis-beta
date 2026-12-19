@@ -9,6 +9,7 @@ import {
   type FrameworkDefinition,
 } from "@/lib/framework";
 import { normaliseReviewedFrameworkMatches } from "@/lib/observation-learning-review";
+import { loadPlanningFramework } from "@/lib/planning-server";
 import {
   privacyReviewResponse,
   reviewPrivacyText,
@@ -253,7 +254,17 @@ export async function POST(request: Request) {
   const category = isObservationCategory(body.observation_category)
     ? body.observation_category
     : "unclassified";
-  const frameworkKey = text(body.framework_key, 120) || "eyfs";
+  let frameworkKey = text(body.framework_key, 120);
+  if (!frameworkKey && body.use_active_framework === true) {
+    try {
+      frameworkKey = (await loadPlanningFramework(context)).definition.key;
+    } catch (error) {
+      return NextResponse.json({
+        error: error instanceof Error ? error.message : "The active framework could not be loaded.",
+      }, { status: 503 });
+    }
+  }
+  frameworkKey ||= "eyfs";
 
   const rows = selectedLearners.map((learnerId) => ({
     school_id: context.schoolId,

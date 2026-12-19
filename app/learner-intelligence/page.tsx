@@ -676,6 +676,8 @@ export default function LearnerIntelligencePage() {
   const [classObservations, setClassObservations] = useState<
     ClassObservation[]
   >([]);
+  const [coverageState, setCoverageState] = useState<"loading" | "ready" | "error">("loading");
+  const [insightContextLoading, setInsightContextLoading] = useState(true);
   const [weeklyTarget, setWeeklyTarget] = useState(
     DEFAULT_WEEKLY_TARGET
   );
@@ -700,139 +702,93 @@ export default function LearnerIntelligencePage() {
   const [evidenceReloadKey, setEvidenceReloadKey] = useState(0);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
 
     async function loadLearners() {
+      setLearnersLoading(true);
+      setLearnersError("");
       try {
-        setLearnersLoading(true);
-        setLearnersError("");
-        const [
-          response,
-          classResponse,
-          frameworksResponse,
-          settingsResponse,
-        ] =
-          await Promise.all([
-            fetch("/api/learners", { cache: "no-store" }),
-            fetch("/api/journal?scope=class", { cache: "no-store" }),
-            fetch("/api/frameworks", { cache: "no-store" }),
-            fetch("/api/onboarding/assessment-setup", {
-              cache: "no-store",
-            }),
-          ]);
+        const response = await fetch("/api/learners", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Learners could not be loaded.");
+        if (controller.signal.aborted) return;
 
-        if (!response.ok) {
-          throw new Error(result.error || "Learners could not be loaded.");
-        }
-
-        if (!cancelled) {
-          const loadedLearners: Learner[] = Array.isArray(result.learners)
-            ? result.learners
-            : [];
-          const requestedLearnerId = new URLSearchParams(
-            window.location.search
-          ).get("learner");
-
-          setLearners(loadedLearners);
-
-          if (classResponse.ok) {
-            const classResult = await classResponse
-              .json()
-              .catch(() => ({}));
-            setClassObservations(
-              Array.isArray(classResult.entries)
-                ? classResult.entries
-                : []
-            );
-          }
-
-          if (
-            requestedLearnerId &&
-            loadedLearners.some(
-              (learner) => learner.id === requestedLearnerId
-            )
-          ) {
-            setSelectedLearnerId(requestedLearnerId);
-          } else {
-            setSelectedLearnerId("");
-          }
-
-          if (frameworksResponse.ok) {
-            const frameworksResult = await frameworksResponse
-              .json()
-              .catch(() => ({}));
-            const activeFramework = frameworksResult.frameworks?.find(
-              (framework: { status?: string }) =>
-                framework.status === "active"
-            );
-            const activeAreas =
-              activeFramework?.definition?.areaDefinitions
-                ?.map((area: { name?: string }) => area.name?.trim())
-                .filter(
-                  (area: string | undefined): area is string =>
-                    Boolean(area) &&
-                    area?.toLowerCase() !==
-                      "the characteristics of effective teaching and learning"
-                );
-
-            if (activeAreas?.length) {
-              setFrameworkAreas(activeAreas);
-            }
-            setActiveFramework(
-              (activeFramework?.definition as FrameworkDefinition | undefined) ?? null
-            );
-          }
-
-          if (settingsResponse.ok) {
-            const settingsResult = await settingsResponse
-              .json()
-              .catch(() => ({}));
-            const configuredLabels =
-              settingsResult.settings?.status_labels
-                ?.filter(
-                  (label: unknown): label is string =>
-                    typeof label === "string" && Boolean(label.trim())
-                )
-                .map((label: string) => label.trim());
-
-            if (configuredLabels?.length >= 2) {
-              setStatusLabels(configuredLabels);
-            }
-            setExpectationMode(settingsResult.settings?.expectation_mode ?? null);
-
-            const configuredWeeklyTarget =
-              settingsResult.settings
-                ?.expected_observations_per_learner_per_week;
-
-            if (
-              Number.isInteger(configuredWeeklyTarget) &&
-              configuredWeeklyTarget > 0
-            ) {
-              setWeeklyTarget(configuredWeeklyTarget);
-            }
-          }
-        }
+        const loadedLearners: Learner[] = Array.isArray(result.learners) ? result.learners : [];
+        const requestedLearnerId = new URLSearchParams(window.location.search).get("learner");
+        const selection = loadedLearners.some((learner) => learner.id === requestedLearnerId)
+          ? requestedLearnerId ?? ""
+          : "";
+        setLearners(loadedLearners);
+        setSelectedLearnerId(selection);
+        if (selection) setEvidenceLoading(true);
       } catch (error) {
-        if (!cancelled) {
-          setLearnersError(
-            error instanceof Error
-              ? error.message
-              : "Learners could not be loaded."
-          );
+        if (!controller.signal.aborted) {
+          setLearnersError(error instanceof Error ? error.message : "Learners could not be loaded.");
         }
       } finally {
-        if (!cancelled) {
-          setLearnersLoading(false);
-        }
+        if (!controller.signal.aborted) setLearnersLoading(false);
       }
     }
 
     void loadLearners();
+    return () => controller.abort();
+  }, [learnersReloadKey]);
 
-    return () => {
-      cancelled = true;
-    };
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = { cache: "no-store" as const, signal: controller.signal };
+
+    async function loadCoverage() {
+      try {
+        const response = await fetch("/api/journal?scope=class", options);
+        if (!response.ok) throw new Error("Class coverage could not be loaded.");
+        const result = await response.json();
+        if (!controller.signal.aborted) {
+          setClassObservations(Array.isArray(result.entries) ? result.entries : []);
+          setCoverageState("ready");
+        }
+      } catch {
+        if (!controller.signal.aborted) setCoverageState("error");
+      }
+    }
+
+    async function loadFramework() {
+      const response = await fetch("/api/frameworks", options);
+      if (!response.ok) return;
+      const result = await response.json();
+      if (controller.signal.aborted) return;
+      const active = result.frameworks?.find((framework: { status?: string }) => framework.status === "active");
+      const definition = (active?.definition as FrameworkDefinition | undefined) ?? null;
+      const areas = definition?.areaDefinitions
+        ?.map((area) => area.name?.trim())
+        .filter((name) => name && name.toLowerCase() !== "the characteristics of effective teaching and learning");
+      if (areas?.length) setFrameworkAreas(areas);
+      setActiveFramework(definition);
+    }
+
+    async function loadAssessmentSettings() {
+      const response = await fetch("/api/onboarding/assessment-setup", options);
+      if (!response.ok) return;
+      const result = await response.json();
+      if (controller.signal.aborted) return;
+      const settings = result.settings;
+      const labels = settings?.status_labels
+        ?.filter((label: unknown): label is string => typeof label === "string" && Boolean(label.trim()))
+        .map((label: string) => label.trim());
+      if (labels?.length >= 2) setStatusLabels(labels);
+      setExpectationMode(settings?.expectation_mode ?? null);
+      const target = settings?.expected_observations_per_learner_per_week;
+      if (Number.isInteger(target) && target > 0) setWeeklyTarget(target);
+    }
+
+    void loadCoverage();
+    void Promise.allSettled([loadFramework(), loadAssessmentSettings()]).then(() => {
+      if (!controller.signal.aborted) setInsightContextLoading(false);
+    });
+    return () => controller.abort();
   }, [learnersReloadKey]);
 
   useEffect(() => {
@@ -1025,6 +981,10 @@ export default function LearnerIntelligencePage() {
   }, [classObservations, learners, weeklyTarget]);
 
   function selectLearner(learnerId: string) {
+    if (learnerId !== selectedLearnerId) {
+      setEvidenceLoading(true);
+      setEvidenceError("");
+    }
     setSelectedLearnerId(learnerId);
     const url = new URL(window.location.href);
     url.searchParams.set("learner", learnerId);
@@ -1149,6 +1109,8 @@ export default function LearnerIntelligencePage() {
     ...displayedIntelligence.independence,
   ].find((card) => card.evidence.length > 0);
 
+  const coverageReady = coverageState === "ready" && !insightContextLoading;
+
   if (learnersLoading) return <OasisLoading page label="Loading Learner Insight…" />;
 
   return (
@@ -1183,6 +1145,12 @@ export default function LearnerIntelligencePage() {
                 <p className="mt-1 text-sm text-slate-500">
                   Intelligence is kept separate for every learner.
                 </p>
+                {!learnersError && learners.length > 0 && (
+                  <p className="mt-1 text-xs text-slate-500">
+                    {coverageState === "error" ? "Weekly observation coverage couldn’t load." :
+                      coverageReady ? "Dots show this week’s observation coverage." : "Loading weekly observation coverage…"}
+                  </p>
+                )}
               </div>
               {!learnersLoading && !learnersError && (
                 <p className="text-xs font-semibold text-slate-500">
@@ -1197,7 +1165,11 @@ export default function LearnerIntelligencePage() {
                 <p className="mt-1">{learnersError}</p>
                 <button
                   type="button"
-                  onClick={() => setLearnersReloadKey((current) => current + 1)}
+                  onClick={() => {
+                    setCoverageState("loading");
+                    setInsightContextLoading(true);
+                    setLearnersReloadKey((current) => current + 1);
+                  }}
                   className="mt-4 rounded-xl border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100"
                 >
                   Try again
@@ -1236,7 +1208,9 @@ export default function LearnerIntelligencePage() {
                       type="button"
                       onClick={() => selectLearner(learner.id)}
                       aria-pressed={selected}
-                      aria-label={`View insight for ${initials(learner)}: ${evidenceStatus.count} of ${weeklyTarget} observations this week, ${evidenceStatus.percentage}%, ${evidenceStatus.statusText}`}
+                      aria-label={coverageReady
+                        ? `View insight for ${initials(learner)}: ${evidenceStatus.count} of ${weeklyTarget} observations this week, ${evidenceStatus.percentage}%, ${evidenceStatus.statusText}`
+                        : `View insight for ${initials(learner)}`}
                       className="group relative flex w-16 flex-col items-center rounded-xl text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:ring-offset-2"
                     >
                       <span
@@ -1248,17 +1222,17 @@ export default function LearnerIntelligencePage() {
                       >
                         {initials(learner)}
 
-                        <span
+                        {coverageReady && <span
                           className={`absolute bottom-0 right-0 h-4 w-4 rounded-full border-2 border-white ${statusColour}`}
                           aria-hidden="true"
-                        />
+                        />}
                       </span>
 
                       <span className="mt-2 block max-w-20 truncate text-sm font-medium text-slate-700">
                         {initials(learner)}
                       </span>
 
-                      <span className="pointer-events-none absolute left-0 top-full z-50 mt-3 hidden w-72 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-xl group-hover:block group-focus:block">
+                      {coverageReady && <span className="pointer-events-none absolute left-0 top-full z-50 mt-3 hidden w-72 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-xl group-hover:block group-focus:block">
                         <span className="block font-semibold text-slate-900">
                           {initials(learner)}
                         </span>
@@ -1273,7 +1247,7 @@ export default function LearnerIntelligencePage() {
                             ? `Last observation: ${evidenceStatus.lastObservationDate.toLocaleDateString("en-GB")}`
                             : "No observations yet"}
                         </span>
-                      </span>
+                      </span>}
                     </button>
                   );
                 })}
@@ -1295,7 +1269,7 @@ export default function LearnerIntelligencePage() {
                 OASIS will only surface intelligence that can be traced back to that learner&apos;s recorded evidence.
               </p>
             </div>
-          ) : evidenceLoading ? (
+          ) : evidenceLoading || insightContextLoading ? (
             <OasisLoading compact label="Loading learner evidence…" />
           ) : evidenceError ? (
             <div className="rounded-3xl border border-red-200 bg-red-50 p-6 text-red-700 shadow-sm">
