@@ -496,7 +496,7 @@ function LoginForm() {
               className={`group w-full rounded-xl font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 ${mode === "signin" ? styles.magnetic : ""}`}
             >
               <span className="pointer-events-none block rounded-xl bg-slate-900 px-4 py-3 transition-colors group-hover:bg-slate-700">
-                {loading ? copy.loading : copy.submit}
+                <span className="inline-block">{loading ? copy.loading : copy.submit}</span>
               </span>
             </button>
           </form>

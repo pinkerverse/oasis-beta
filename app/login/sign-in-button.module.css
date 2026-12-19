@@ -3,4 +3,9 @@
     translate: var(--magnetic-x, 0px) var(--magnetic-y, 0px);
     transition: translate 160ms ease-out, background-color 150ms;
   }
+
+  .magnetic:enabled > span > span {
+    translate: calc(var(--magnetic-x, 0px) * 0.65) calc(var(--magnetic-y, 0px) * 0.65);
+    transition: translate 210ms ease-out;
+  }
 }
