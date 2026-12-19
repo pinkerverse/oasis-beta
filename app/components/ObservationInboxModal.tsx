@@ -462,17 +462,6 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
     setCustomInstruction("");
   }
 
-  function beginPreparingToShare(observation: InboxObservation) {
-    beginEditing(observation);
-    setDraft({
-      observation: observation.observation || "",
-      learnerIds: observation.learner_ids || [],
-      category: "share_later",
-      parentFriendlyText: observation.parent_friendly_text || "",
-    });
-    setRephraseMode("parent_friendly");
-  }
-
   function stopEditing() {
     setEditingId("");
     setDraft(null);
@@ -767,9 +756,6 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
                       ) : (
                         <>
                           <div className="mt-4"><ExpandableEvidenceText text={observation.observation ?? ""} /></div>
-                          <p className="mt-3 text-xs font-medium text-slate-500">Category: {CATEGORY_LABELS[observation.observation_category || "unclassified"]}
-                            {" · Sharing: "}{observation.sharing_status === "shared" ? "Marked as shared" : observation.sharing_status === "ready_to_share" ? "Ready to share" : "Not marked for sharing"}
-                          </p>
                           <div className="mt-4 flex flex-wrap gap-2">
                             <button type="button" onClick={() => beginEditing(observation)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"><Icon name="edit" className="h-4 w-4" />Edit & rephrase</button>
                             {(processingIsStale || observation.processing_status === "failed") && <button type="button" onClick={() => void retryAnalysis(observation)} disabled={savingId === observation.id} className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 disabled:opacity-50"><Icon name="wand" className="h-4 w-4" />Retry framework analysis</button>}
@@ -785,7 +771,6 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
                                   </span>
                                   <span className="min-w-11 text-left">{copiedId === observation.id ? "Copied" : "Copy"}</span>
                                 </button>
-                                {observation.sharing_status === "not_ready" && (!observation.parent_friendly_text?.trim() || observation.observation_category !== "share_later") && <button type="button" onClick={() => beginPreparingToShare(observation)} className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700">Prepare for sharing</button>}
                                 {observation.sharing_status === "not_ready" && observation.observation_category === "share_later" && Boolean(observation.parent_friendly_text?.trim()) && <button type="button" onClick={() => void updateObservation(observation.id, { action: "ready_to_share" })} className="rounded-xl bg-indigo-700 px-3 py-2 text-sm font-semibold text-white">Approve for sharing</button>}
                                 {observation.sharing_status === "ready_to_share" && <button type="button" onClick={() => void updateObservation(observation.id, { action: "mark_shared" })} className="rounded-xl bg-cyan-700 px-3 py-2 text-sm font-semibold text-white">Mark as shared</button>}
                               </>

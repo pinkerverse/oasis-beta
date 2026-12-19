@@ -263,9 +263,9 @@ export default function WeeklyPlanner({ initialWeek }: { initialWeek?: string })
             <label className="min-w-0 text-sm font-semibold">Week beginning<input aria-label="Week beginning" type="date" value={week} disabled={saving || loading} onChange={(event) => chooseWeek(event.target.value)} className={`${input} mt-1 min-w-0`} /></label>
             <button className={`${button} h-12 w-12 !px-0`} disabled={saving || loading} onClick={() => shiftWeek(7)} aria-label="Next week">→</button>
           </div>
-          <button className={`${button} !bg-slate-900 !text-white`} disabled={loading || saving || !dirty} onClick={() => void save()}>{saving ? "Saving…" : "Save week"}</button>
-          <button className={button} disabled={loading || exporting} onClick={() => void download()}>{exporting ? "Preparing PDF…" : "Download PDF"}</button>
-          {!loading && <span role="status" className="py-2 text-sm text-slate-500">{dirty ? "Unsaved changes" : notice || "A4 landscape · Monday to Friday"}</span>}
+          <button className={`${button} inline-flex items-center justify-center text-center !bg-slate-900 !text-white`} disabled={loading || saving || !dirty} onClick={() => void save()}>{saving ? "Saving…" : "Save week"}</button>
+          <button className={`${button} inline-flex items-center justify-center text-center`} disabled={loading || exporting} onClick={() => void download()}>{exporting ? "Preparing PDF…" : "Download PDF"}</button>
+          {!loading && <span role="status" className="py-2 text-sm text-slate-500 empty:sr-only">{dirty ? "Unsaved changes" : notice}</span>}
           </div>
           <p className="mt-2 text-xs text-slate-500">Opens on the upcoming week. Use the arrows or date picker to plan any week ahead.</p>
           <label className="mt-3 flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={includeSetupSheets} onChange={(event) => setIncludeSetupSheets(event.target.checked)} /> Include detailed room setup sheets (with images when available)</label>
