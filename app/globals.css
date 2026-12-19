@@ -345,19 +345,11 @@ html[data-oasis-embedded-overlay="true"] .oasis-install-fab {
       background-color: var(--background);
     }
 
-    /* iOS can use white status icons over the translucent bar in either theme. */
-    html::after {
-      content: "";
-      position: fixed;
-      inset: 0 0 auto;
-      height: env(safe-area-inset-top, 0px);
-      background-color: #093076;
-      pointer-events: none;
-      z-index: 201;
-    }
-
-    html[data-oasis-theme="dark"]::after {
-      background-color: var(--oasis-night-canvas);
+    /* WebKit uses the full-width, opaque top edge to color the system status bar. */
+    .oasis-workspace-header {
+      background-color: var(--background);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
 
     /* The workspace header already reserves the top inset on its routes. */

@@ -13,10 +13,15 @@ test("the PWA declares iPad standalone and safe-area support", () => {
   const appManifest = manifest();
 
   assert.match(layout, /appleWebApp:\s*\{[\s\S]*capable:\s*true/);
-  assert.match(layout, /statusBarStyle:\s*"black-translucent"/);
+  assert.match(layout, /statusBarStyle:\s*"default"/);
   assert.match(layout, /viewportFit:\s*"cover"/);
   assert.equal(appManifest.display, "standalone");
   assert.equal(appManifest.orientation, "any");
+});
+
+test("the iOS Home Screen header exposes an opaque theme color to the status bar", () => {
+  const css = source("../app/globals.css");
+  assert.match(css, /@supports \(-webkit-touch-callout: none\)\s*\{\s*@media \(display-mode: standalone\)\s*\{[\s\S]*?\.oasis-workspace-header\s*\{\s*background-color:\s*var\(--background\);\s*-webkit-backdrop-filter:\s*none;\s*backdrop-filter:\s*none;/);
 });
 
 test("touch form controls avoid iPad focus zoom", () => {

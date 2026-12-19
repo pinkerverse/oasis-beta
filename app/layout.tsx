@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   description: "Observe. Understand. Support.",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "OASIS",
   },
   formatDetection: {
