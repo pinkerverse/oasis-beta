@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { teacherWritingGuidance } from "@/lib/report-preferences";
 import { loadImportedLearnerContext } from "@/lib/document-import-server";
 import { DOCUMENT_CONTEXT_RULES } from "@/lib/document-import";
 
@@ -152,7 +153,7 @@ export async function POST(request: Request) {
         )
       : classLearnerQuery.eq("workspace_id", context.workspaceId);
 
-    const [classLearnerResult, frameworkResult] = await Promise.all([
+    const [classLearnerResult, frameworkResult, account] = await Promise.all([
       classLearnerQuery,
       authenticatedSupabase
         .from("framework_versions")
@@ -160,6 +161,7 @@ export async function POST(request: Request) {
         .eq("school_id", context.schoolId)
         .eq("status", "active")
         .maybeSingle(),
+      authenticatedSupabase.auth.getUser(),
     ]);
 
     if (classLearnerResult.error) {
@@ -446,6 +448,8 @@ export async function POST(request: Request) {
           importedDocumentContext,
         })
       );
+    const writingPreference = teacherWritingGuidance(account.data.user?.id === context.userId
+      ? account.data.user.user_metadata : undefined);
     const ptcPrompt = `
 You are an experienced Pre-K pedagogical documentation lead preparing concise parent-teacher conference notes for learner ${learnerInitials}.
 
@@ -547,6 +551,7 @@ ${JSON.stringify(
 
 PRIVATE ASB WRITING PROFILE
 ${JSON.stringify(ASB_PTC_WRITING_PROFILE, null, 2)}
+${writingPreference ? `Apply the teacher's preference where compatible with the school profile: ${writingPreference}` : ""}
 
 DOMAIN CURATION
 - Managing Complexity draws on self-management and intrapersonal evidence.

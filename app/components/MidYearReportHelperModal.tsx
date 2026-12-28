@@ -1,5 +1,6 @@
 "use client";
 
+import ReportWritingProfile from "@/app/components/ReportWritingProfile";
 import ReportDialog, { reportPrimaryAction, reportSecondaryAction } from "@/app/components/ReportDialog";
 
 import { useEffect, useMemo, useState } from "react";
@@ -73,6 +74,7 @@ export default function MidYearReportHelperModal({
   const [reports, setReports] = useState<AsbMidYearReport[]>([]);
   const [activeLearnerId, setActiveLearnerId] = useState("");
   const [generating, setGenerating] = useState(false);
+  const [savingPreferences, setSavingPreferences] = useState(false);
   const [completedCount, setCompletedCount] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
@@ -329,6 +331,7 @@ export default function MidYearReportHelperModal({
           evidence-supported units from the three underway, and keeps specialist contributions separate.
         </p>
       </details>
+      <ReportWritingProfile disabled={generating || savingPreferences} onSaving={setSavingPreferences} />
 
       <section className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -423,7 +426,7 @@ export default function MidYearReportHelperModal({
           <button
             type="button"
             onClick={handleGenerate}
-            disabled={selectedLearnerIds.length === 0 || generating}
+            disabled={savingPreferences || selectedLearnerIds.length === 0 || generating}
             className={reportPrimaryAction}
           >
             {generating

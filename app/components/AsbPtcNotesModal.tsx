@@ -9,6 +9,7 @@ import {
   type AsbPtcReport,
 } from "@/lib/asb-ptc";
 import { getLearnerInitials } from "@/lib/learner-privacy";
+import ReportWritingProfile from "@/app/components/ReportWritingProfile";
 import ReportDialog, { reportPrimaryAction, reportSecondaryAction } from "@/app/components/ReportDialog";
 
 type Learner = {
@@ -53,6 +54,7 @@ export default function AsbPtcNotesModal({
   const [reports, setReports] = useState<AsbPtcReport[]>([]);
   const [activeLearnerId, setActiveLearnerId] = useState("");
   const [generating, setGenerating] = useState(false);
+  const [savingPreferences, setSavingPreferences] = useState(false);
   const [completedCount, setCompletedCount] = useState(0);
   const [error, setError] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
@@ -236,6 +238,7 @@ export default function AsbPtcNotesModal({
           and are saved privately so later reports can build on new evidence.
         </p>
       </details>
+      <ReportWritingProfile disabled={generating || savingPreferences} onSaving={setSavingPreferences} />
 
       <section className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -315,7 +318,7 @@ export default function AsbPtcNotesModal({
           <button
             type="button"
             onClick={handleGenerate}
-            disabled={generating || selectedLearnerIds.length === 0}
+            disabled={savingPreferences || generating || selectedLearnerIds.length === 0}
             className={reportPrimaryAction}
           >
             {generating

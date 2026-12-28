@@ -113,13 +113,14 @@ const menuItemClasses = `${menuRowClasses} font-medium text-slate-700 hover:bg-s
 const menuSectionLabelClasses = "px-3 py-2 text-xs font-semibold text-slate-500";
 const menuDividerClasses = "mt-1 border-t border-slate-100 pt-1";
 
-type ToolPathIcon = "class" | "upload" | "report" | "ptc" | "note" | "settings" | "install";
+type ToolPathIcon = "class" | "upload" | "report" | "ptc" | "note" | "settings" | "install" | "briefing";
 type ToolIcon = ToolPathIcon | "learner" | "classroom" | "attainment" | "leuven";
 const toolItemClasses = `${menuItemClasses} flex items-center gap-3 disabled:opacity-50 disabled:hover:bg-transparent`;
 
 function ToolMenuContent({ icon, label, description }: { icon: ToolIcon; label: string; description?: string }) {
   const paths: Record<ToolPathIcon, string> = {
     class: "M3.5 19c.4-4 2.2-6 5.5-6s5.1 2 5.5 6M12 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0m2.5 6c3.7-.6 5.6 1.1 6 4M19.4 9a2.4 2.4 0 1 1-4.8 0 2.4 2.4 0 0 1 4.8 0",
+    briefing: "M9 18h6m-5 3h4m-5-6c0-2-3-2.8-3-6a6 6 0 1 1 12 0c0 3.2-3 4-3 6",
     upload: "M12 16V4m-4 4 4-4 4 4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4",
     report: "M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5Zm0 0v5h5M8 12h8M8 16h5",
     note: "M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M15 4l5 5M10 14l1-5 7-7 5 5-7 7-6 1Z",
@@ -424,22 +425,21 @@ export default function OasisHeader({
           </span>
         </Link>
 
-        {hasClass && (
-          <button
-            ref={assistantButtonRef}
-            type="button"
-            aria-label="Ask OASIS"
-            aria-haspopup="dialog"
-            aria-expanded={assistantMode === "chat"}
-            aria-controls={assistantMode === "chat" ? assistantId : undefined}
-            onClick={(event) => openAssistant("chat", event.currentTarget)}
-            className={`${styles.hoverLift} ${styles.assistantButton} relative inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-xl px-1.5 text-[10px] font-bold leading-none shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 sm:h-11 sm:px-3 sm:text-sm`}
-          >
-            <span className="flex flex-col items-center gap-0.5 sm:flex-row sm:gap-1"><span>Ask</span><span>OASIS</span></span>
-          </button>
-        )}
-
         <div className={`ml-auto flex min-w-0 items-center gap-1 sm:gap-1.5 ${hasClass ? "max-[375px]:w-full max-[375px]:justify-end" : ""}`}>
+          {hasClass && (
+            <button
+              ref={assistantButtonRef}
+              type="button"
+              aria-label="Ask OASIS"
+              aria-haspopup="dialog"
+              aria-expanded={assistantMode === "chat"}
+              aria-controls={assistantMode === "chat" ? assistantId : undefined}
+              onClick={(event) => openAssistant("chat", event.currentTarget)}
+              className={`${styles.hoverLift} ${styles.assistantButton} relative inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-xl px-1.5 text-[10px] font-bold leading-none shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 sm:h-11 sm:px-3 sm:text-sm`}
+            >
+              <span className="flex flex-col items-center gap-0.5 sm:flex-row sm:gap-1"><span>Ask</span><span>OASIS</span></span>
+            </button>
+          )}
           {hasClass && (
             <>
               <Link
@@ -590,7 +590,7 @@ export default function OasisHeader({
               </button>
               {showToolsMenu && <nav id={toolsMenuId} aria-label="Class tools" className={`${menuPanelClasses} w-80 max-w-[calc(100vw-5rem)]`}>
                 <p className={menuSectionLabelClasses}>Classroom tools</p>
-                <button type="button" aria-haspopup="dialog" onClick={(event) => openAssistant("briefing", event.currentTarget)} className={`${menuItemClasses} ${styles.briefingButton} font-semibold text-cyan-800`}>Weekly Briefing</button>
+                <button type="button" aria-haspopup="dialog" onClick={(event) => openAssistant("briefing", event.currentTarget)} className={`${toolItemClasses} ${styles.briefingButton}`}><ToolMenuContent icon="briefing" label="Weekly Briefing" /></button>
                 <button type="button" aria-label="Upload documents" onClick={(event) => runPanelAction("documents", onUploadDocuments, event.currentTarget)} className={toolItemClasses}><ToolMenuContent icon="upload" label="Upload documents" description="Add private learner context" /></button>
                 <div className={menuDividerClasses}><p className={menuSectionLabelClasses}>Reports & reflection</p></div>
                 <button type="button" aria-label="PTC Notes" onClick={(event) => runPanelAction("ptc", onPTCNotes, event.currentTarget)} disabled={ptcNotesRequiresLearnerSelection && !hasLearnerSelection} className={toolItemClasses}><ToolMenuContent icon="ptc" label="PTC Notes" description={ptcNotesRequiresLearnerSelection && !hasLearnerSelection ? "Select a learner in My Class" : "Prepare conference summaries"} /></button>

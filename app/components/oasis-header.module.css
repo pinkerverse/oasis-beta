@@ -14,17 +14,21 @@
 }
 
 .assistantButton {
-  background: linear-gradient(115deg, #143c78, #086780 70%, #087768);
-  color: #f5fbff;
+  background: linear-gradient(45deg, #06296f, #087db5 48%, #08c9ad);
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(3 31 62 / 48%);
   isolation: isolate;
 }
 
 .briefingButton {
-  background: linear-gradient(115deg, var(--color-cyan-50), var(--color-indigo-50));
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(45deg, color-mix(in srgb, #06296f 12%, var(--color-white)), color-mix(in srgb, #087db5 10%, var(--color-white)) 48%, color-mix(in srgb, #08c9ad 14%, var(--color-white)));
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .assistantButton::after {
+  .assistantButton::after,
+  .briefingButton::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -38,7 +42,9 @@
   }
 
   .assistantButton:hover::after,
-  .assistantButton:focus-visible::after {
+  .assistantButton:focus-visible::after,
+  .briefingButton:hover::after,
+  .briefingButton:focus-visible::after {
     animation: assistantShine 650ms ease-out both;
   }
 }

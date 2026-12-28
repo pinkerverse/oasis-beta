@@ -32,11 +32,22 @@ export async function POST(request: Request) {
     const { data: learners, error } = await query;
     if (error || (learners?.length ?? 0) !== learnerIds.length) return Response.json({ error: "One or more learner reports are not available to you." }, { status: 403 });
     const byId = new Map((learners ?? []).map((learner) => [learner.id, learner]));
+    const suppliedIds = body.reportIds && typeof body.reportIds === "object" ? body.reportIds as Record<string, unknown> : {};
+    const savedIds = learnerIds.map((id) => cleanText(suppliedIds[id])).filter(Boolean);
+    const saved = savedIds.length ? await db.from("learner_report_history").select("id, learner_id, report_data")
+      .eq("school_id", context.schoolId).eq("workspace_id", context.workspaceId).eq("created_by", context.userId)
+      .eq("report_kind", reportKind).eq("report_data->>templateId", template.id).in("id", savedIds) : null;
+    if (saved?.error || (saved && saved.data.length !== savedIds.length)) {
+      return Response.json({ error: "A saved draft was unavailable for export." }, { status: 409 });
+    }
+    const byDraftId = new Map(saved?.data?.map((row) => [row.id, row]) ?? []);
     const reports = rawReports.map((raw) => {
       const value = raw as Record<string, unknown>;
       const learnerId = cleanText(value.learnerId);
       const learner = byId.get(learnerId);
       if (!learner || cleanText(value.templateId) !== template.id) throw new Error("The report format changed. Generate these drafts again before exporting.");
+      const savedDraft = byDraftId.get(cleanText(suppliedIds[learnerId]));
+      if (savedDraft?.learner_id === learnerId) return savedDraft.report_data as GenericSchoolReport;
       const ids = new Set<string>();
       if (Array.isArray(value.sections)) for (const section of value.sections) {
         if (!section || typeof section !== "object") continue;
