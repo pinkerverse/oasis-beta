@@ -21,7 +21,7 @@ let cancelPendingEntrance: (() => void) | undefined;
 
 export function animateHeaderEntrance(
   trigger: HTMLElement,
-  target: HeaderPanel | { menuId: string } | { dialogId: string }
+  target: HeaderPanel | { menuId: string } | { dialogId: string } | { floatingId: string }
 ) {
   cancelPendingEntrance?.();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -29,8 +29,9 @@ export function animateHeaderEntrance(
 
   const selector = typeof target === "string"
     ? panelSelectors[target]
-    : `#${CSS.escape("menuId" in target ? target.menuId : target.dialogId)}`;
+    : `#${CSS.escape("menuId" in target ? target.menuId : "floatingId" in target ? target.floatingId : target.dialogId)}`;
   const isMenu = typeof target !== "string" && "menuId" in target;
+  const isFloating = typeof target !== "string" && "floatingId" in target;
   const source = trigger.getBoundingClientRect();
   const sourceX = source.left + source.width / 2;
   const sourceY = isMenu ? source.bottom : source.top + source.height / 2;
@@ -45,6 +46,18 @@ export function animateHeaderEntrance(
     if (reducedMotion.matches) return;
 
     const bounds = surface.getBoundingClientRect();
+    if (isFloating) {
+      const dx = sourceX - (bounds.left + bounds.width / 2);
+      const dy = sourceY - (bounds.top + bounds.height / 2);
+      surface.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(.12)`, opacity: .35 },
+          { transform: "none", opacity: 1 },
+        ],
+        { duration: 325, easing: "cubic-bezier(.2,.7,.25,1)" },
+      );
+      return;
+    }
     const x = sourceX - bounds.left;
     const y = sourceY - bounds.top;
     const origin = `${Math.max(0, Math.min(bounds.width, x))}px ${Math.max(0, Math.min(bounds.height, y))}px`;

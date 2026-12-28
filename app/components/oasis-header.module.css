@@ -12,3 +12,38 @@
     height: calc(var(--header-lift) + 1px);
   }
 }
+
+.assistantButton {
+  background: linear-gradient(115deg, #143c78, #086780 70%, #087768);
+  color: #f5fbff;
+  isolation: isolate;
+}
+
+.briefingButton {
+  background: linear-gradient(115deg, var(--color-cyan-50), var(--color-indigo-50));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .assistantButton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(108deg, transparent 26%, rgb(255 255 255 / 25%), transparent 74%);
+    background-size: 200% 100%;
+    background-position: 130% 0;
+    background-repeat: no-repeat;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .assistantButton:hover::after,
+  .assistantButton:focus-visible::after {
+    animation: assistantShine 650ms ease-out both;
+  }
+}
+
+@keyframes assistantShine {
+  5%, 75% { opacity: 1; }
+  100% { background-position: -130% 0; opacity: 0; }
+}

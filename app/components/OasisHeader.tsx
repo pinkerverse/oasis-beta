@@ -12,6 +12,7 @@ import ClassActionModals, {
   type ClassActionPanel,
 } from "@/app/components/ClassActionModals";
 import ObservationInboxModal from "@/app/components/ObservationInboxModal";
+import OasisAssistantPanel, { type AssistantMode } from "@/app/components/OasisAssistantPanel";
 import { usePwaInstall } from "@/app/components/PwaInstallProvider";
 import AppearanceToggle from "@/app/components/AppearanceToggle";
 import { animateHeaderEntrance, type HeaderPanel } from "@/app/components/header-panel-motion";
@@ -167,6 +168,9 @@ export default function OasisHeader({
   const { isStandalone, openInstallGuide } = usePwaInstall();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showToolsMenu, setShowToolsMenu] = useState(false);
+  const [assistantMode, setAssistantMode] = useState<AssistantMode | null>(null);
+  const assistantId = useId();
+  const assistantButtonRef = useRef<HTMLButtonElement>(null);
   const toolsMenuId = useId();
   const profileMenuId = useId();
   const toolsRef = useRef<HTMLDivElement>(null);
@@ -367,6 +371,22 @@ export default function OasisHeader({
     setShowAccountModal(false);
   }, []);
 
+  function closeAssistant() {
+    setAssistantMode(null);
+    (assistantMode === "briefing" ? toolsButtonRef : assistantButtonRef).current?.focus({ preventScroll: true });
+  }
+
+  function openAssistant(mode: AssistantMode, trigger: HTMLButtonElement) {
+    if (assistantMode === mode) {
+      closeAssistant();
+      return;
+    }
+    animateHeaderEntrance(trigger, { floatingId: assistantId });
+    setShowToolsMenu(false);
+    setShowProfileMenu(false);
+    setAssistantMode(mode);
+  }
+
   const classActive = activePage === "class";
   const learnerIntelligenceActive = activePage === "learner-intelligence";
   const classroomInsightsActive = activePage === "classroom-insights";
@@ -377,7 +397,7 @@ export default function OasisHeader({
     <header
       className={`oasis-workspace-header sticky top-0 z-40 border-b border-slate-200 bg-white/95 px-2 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur sm:px-4 ${className}`}
     >
-      <div className="mx-auto flex min-h-20 max-w-7xl items-center gap-1 sm:min-h-24 sm:gap-4">
+      <div className="mx-auto flex min-h-20 max-w-7xl items-center gap-1 max-[375px]:flex-wrap max-[375px]:py-2 sm:min-h-24 sm:gap-4">
         <Link
           href={hasClass ? "/" : "/school-overview"}
           aria-label="Back to OASIS dashboard"
@@ -404,7 +424,22 @@ export default function OasisHeader({
           </span>
         </Link>
 
-        <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-1.5">
+        {hasClass && (
+          <button
+            ref={assistantButtonRef}
+            type="button"
+            aria-label="Ask OASIS"
+            aria-haspopup="dialog"
+            aria-expanded={assistantMode === "chat"}
+            aria-controls={assistantMode === "chat" ? assistantId : undefined}
+            onClick={(event) => openAssistant("chat", event.currentTarget)}
+            className={`${styles.hoverLift} ${styles.assistantButton} relative inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-xl px-1.5 text-[10px] font-bold leading-none shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 sm:h-11 sm:px-3 sm:text-sm`}
+          >
+            <span className="flex flex-col items-center gap-0.5 sm:flex-row sm:gap-1"><span>Ask</span><span>OASIS</span></span>
+          </button>
+        )}
+
+        <div className={`ml-auto flex min-w-0 items-center gap-1 sm:gap-1.5 ${hasClass ? "max-[375px]:w-full max-[375px]:justify-end" : ""}`}>
           {hasClass && (
             <>
               <Link
@@ -555,6 +590,7 @@ export default function OasisHeader({
               </button>
               {showToolsMenu && <nav id={toolsMenuId} aria-label="Class tools" className={`${menuPanelClasses} w-80 max-w-[calc(100vw-5rem)]`}>
                 <p className={menuSectionLabelClasses}>Classroom tools</p>
+                <button type="button" aria-haspopup="dialog" onClick={(event) => openAssistant("briefing", event.currentTarget)} className={`${menuItemClasses} ${styles.briefingButton} font-semibold text-cyan-800`}>Weekly Briefing</button>
                 <button type="button" aria-label="Upload documents" onClick={(event) => runPanelAction("documents", onUploadDocuments, event.currentTarget)} className={toolItemClasses}><ToolMenuContent icon="upload" label="Upload documents" description="Add private learner context" /></button>
                 <div className={menuDividerClasses}><p className={menuSectionLabelClasses}>Reports & reflection</p></div>
                 <button type="button" aria-label="PTC Notes" onClick={(event) => runPanelAction("ptc", onPTCNotes, event.currentTarget)} disabled={ptcNotesRequiresLearnerSelection && !hasLearnerSelection} className={toolItemClasses}><ToolMenuContent icon="ptc" label="PTC Notes" description={ptcNotesRequiresLearnerSelection && !hasLearnerSelection ? "Select a learner in My Class" : "Prepare conference summaries"} /></button>
@@ -657,6 +693,16 @@ export default function OasisHeader({
 
         </div>
       </div>
+
+      {hasClass && (
+        <OasisAssistantPanel
+          key={selectedLearnerIds.length === 1 ? selectedLearnerIds[0] : "class"}
+          id={assistantId}
+          mode={assistantMode}
+          learnerId={selectedLearnerIds.length === 1 ? selectedLearnerIds[0] : undefined}
+          onClose={closeAssistant}
+        />
+      )}
 
       {showAccountModal && (
         <AccountModal
