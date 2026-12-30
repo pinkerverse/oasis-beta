@@ -16,6 +16,7 @@ import AccountSecurity from "@/app/components/AccountSecurity";
 import OasisLoading from "@/app/components/OasisLoading";
 import AsbPtcNotesModal from "@/app/components/AsbPtcNotesModal";
 import MidYearReportHelperModal from "@/app/components/MidYearReportHelperModal";
+import ReportWritingProfile from "@/app/components/ReportWritingProfile";
 import GenericSchoolReportModal from "@/app/components/GenericSchoolReportModal";
 import DocumentUploader from "@/app/documents/DocumentUploader";
 import DialogCloseButton from "@/app/components/DialogCloseButton";
@@ -2113,7 +2114,8 @@ const [newPassword, setNewPassword] = useState("");
 const [confirmPassword, setConfirmPassword] = useState("");
 const [passwordSaving, setPasswordSaving] = useState(false);
 
-const settingsBusy = settingsSaving || accountSaving || passwordSaving;
+const [writingSettingsSaving, setWritingSettingsSaving] = useState(false);
+const settingsBusy = settingsSaving || accountSaving || passwordSaving || writingSettingsSaving;
 function requestSettingsClose() {
   if (settingsBusy) return false;
   const savedExpectation = schoolAssessmentSettings?.expectation_mode === "end_of_year_threshold"
@@ -12657,6 +12659,8 @@ onClick={() => {
 
         <DialogCloseButton label="Close settings" onClose={requestSettingsClose} busy={settingsBusy} />
       </div>
+
+      <ReportWritingProfile settings disabled={settingsBusy} onSaving={setWritingSettingsSaving} />
 
       <section className="mt-6 rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 to-cyan-50/40 p-5">
         <div>

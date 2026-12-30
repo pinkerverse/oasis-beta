@@ -9,12 +9,13 @@ import { mondayOf, upcomingMonday } from "@/lib/planning";
 import { reviewPrivacyText } from "@/lib/privacy-guardrails";
 import { isSchoolAdmin, type CurrentWorkspaceContext } from "@/lib/supabase/current-workspace";
 import { createClient } from "@/lib/supabase/server";
-import { teacherWritingGuidance } from "@/lib/report-preferences";
+import { englishVariant, requestedWritingContext } from "@/lib/writing-memory";
+import { loadWritingMemory, writingGuidance } from "@/lib/writing-memory-server";
 
 type ContextRequest =
   | { task: "chat"; learnerId: string | null; question: string; previousQuestion?: string; previousLearnerId: string | null }
   | { task: "briefing" }
-  | { task: "report"; learnerId: string; sections: string[]; query?: string };
+  | { task: "report"; learnerId: string; sections: string[]; query?: string; languageVariant?: unknown };
 
 type RecordValue = Record<string, unknown>;
 
@@ -104,6 +105,10 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
   const chatSearch = request.task === "chat"
     ? [request.question, learnerId === request.previousLearnerId ? request.previousQuestion : ""].filter(Boolean).join(" ")
     : "";
+  const writingAudience = request.task === "report" ? "reports"
+    : request.task === "chat" ? requestedWritingContext(request.question)
+      ?? (/^(?:make|try|shorten|expand)\b/i.test(request.question.trim()) ? requestedWritingContext(chatSearch) : undefined)
+      : undefined;
   const topics = request.task === "report"
     ? [...request.sections, safe(request.query, 700)].filter(Boolean)
     : request.task === "chat" ? [safe(chatSearch, 700)] : [];
@@ -128,7 +133,7 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
   const searchTerms = contextTerms(safe(historicalSearch, 600)).slice(0, 4);
   const date = localDateKey(now);
   const requestedDate = request.task === "report" && request.query ? mentionedObservationDate(request.query, date) : undefined;
-  const [recent, matches, dated, frameworkRow, settingsRow, plans, baselines, notes, history, priorPtc, documents, account] = await Promise.all([
+  const [recent, matches, dated, frameworkRow, settingsRow, plans, baselines, notes, history, priorPtc, documents, writingMemory] = await Promise.all([
     observationQuery().limit(report ? 100 : 48),
     searchTerms.length ? observationQuery()
       .or(searchTerms.map((term) => `observation.ilike.*${term}*`).join(",")).limit(24) : null,
@@ -151,7 +156,7 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
       .eq("school_id", scope.schoolId).eq("workspace_id", scope.workspaceId).eq("learner_id", learnerId)
       .eq("report_kind", "ptc").order("generated_at", { ascending: false }).limit(1).maybeSingle() : null,
     report && learnerId ? loadImportedLearnerContext(scope, learnerId, identities) : [],
-    report ? db.auth.getUser() : null,
+    writingAudience ? loadWritingMemory(db, scope) : null,
   ]);
   if (recent.error || matches?.error || dated?.error || notes?.error || history?.error || priorPtc?.error || frameworkRow.error || settingsRow.error || plans.error || baselines?.error) {
     throw new Error("Learner evidence could not be loaded.");
@@ -241,8 +246,10 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
       return objective ? [{ week: plan.week_start, objective, target: safe(entry.target, 150) }] : [];
     })
   ), topics, (item) => `${item.objective} ${item.target}`, { bytes: 1400, count: 8 });
-  const writingGuidance = teacherWritingGuidance(account?.data.user?.id === scope.userId
-    ? account.data.user.user_metadata : undefined);
+  const preferences = writingMemory && writingAudience
+    ? writingGuidance(writingMemory, writingAudience,
+        request.task === "report" ? englishVariant(request.languageVariant) : undefined)
+    : "";
 
   const assembled = {
     priorPtc: historicalText(priorPtc?.data?.report_data, safe).slice(0, 5200),
@@ -256,7 +263,8 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
         schoolMode: safe(settingsRow.data?.expectation_mode, 80),
         assessmentLabels: list(settingsRow.data?.status_labels).slice(0, 12).map((label) => safe(label, 70)).filter(Boolean),
       },
-      writingPreference: writingGuidance || undefined,
+      writingPreference: preferences || undefined,
+      writingAudience,
     },
   };
   if (serializedBytes(assembled) > (report ? 44_000 : 16_000)) {

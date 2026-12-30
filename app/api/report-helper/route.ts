@@ -9,6 +9,7 @@ import {
   getMidYearReportTemplateForSchool,
 } from "@/lib/asb-midyear-report";
 import { DOCUMENT_CONTEXT_RULES } from "@/lib/document-import";
+import { WRITING_QUALITY } from "@/lib/writing-memory";
 import { retrieveOasisContext } from "@/lib/contextual-intelligence";
 import {
   privacyReviewResponse,
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
 
     const db = await createServerSupabaseClient();
     const retrieved = await retrieveOasisContext(context, {
-      task: "report",
+      task: "report", languageVariant: "american",
       learnerId,
       sections: [
         "settling belonging independence self-management relationships",
@@ -265,6 +266,7 @@ ${JSON.stringify(supplementalReportingItems, null, 2)}
     async function generate(input: string) {
       const response = await openai.responses.create({
         ...responseRequest,
+        instructions: WRITING_QUALITY,
         input,
       });
       const outputText = response.output_text.trim();

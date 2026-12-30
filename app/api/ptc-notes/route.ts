@@ -1,5 +1,6 @@
 import OpenAI from "openai";
-import { teacherWritingGuidance } from "@/lib/report-preferences";
+import { WRITING_QUALITY } from "@/lib/writing-memory";
+import { loadWritingMemory, writingGuidance } from "@/lib/writing-memory-server";
 import { loadImportedLearnerContext } from "@/lib/document-import-server";
 import { DOCUMENT_CONTEXT_RULES } from "@/lib/document-import";
 
@@ -153,7 +154,7 @@ export async function POST(request: Request) {
         )
       : classLearnerQuery.eq("workspace_id", context.workspaceId);
 
-    const [classLearnerResult, frameworkResult, account] = await Promise.all([
+    const [classLearnerResult, frameworkResult, writingMemory] = await Promise.all([
       classLearnerQuery,
       authenticatedSupabase
         .from("framework_versions")
@@ -161,7 +162,7 @@ export async function POST(request: Request) {
         .eq("school_id", context.schoolId)
         .eq("status", "active")
         .maybeSingle(),
-      authenticatedSupabase.auth.getUser(),
+      loadWritingMemory(authenticatedSupabase, context),
     ]);
 
     if (classLearnerResult.error) {
@@ -448,8 +449,7 @@ export async function POST(request: Request) {
           importedDocumentContext,
         })
       );
-    const writingPreference = teacherWritingGuidance(account.data.user?.id === context.userId
-      ? account.data.user.user_metadata : undefined);
+    const writingPreference = writingGuidance(writingMemory, "reports", "american");
     const ptcPrompt = `
 You are an experienced Pre-K pedagogical documentation lead preparing concise parent-teacher conference notes for learner ${learnerInitials}.
 
@@ -712,6 +712,7 @@ ${JSON.stringify(supplementalReportingItems, null, 2)}
     async function generatePtcReport(input: string) {
       const response = await openai.responses.create({
         ...responseRequest,
+        instructions: WRITING_QUALITY,
         input,
       });
       const outputText = response.output_text.trim();

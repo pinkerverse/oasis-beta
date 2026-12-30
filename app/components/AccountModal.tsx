@@ -5,6 +5,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 
 import AccountSecurity from "@/app/components/AccountSecurity";
+import ReportWritingProfile from "@/app/components/ReportWritingProfile";
 import DialogCloseButton from "@/app/components/DialogCloseButton";
 import { actionError, actionSuccess, primaryAction, secondaryAction } from "@/app/components/dialog-action-styles";
 import useModalFocus from "@/app/components/useModalFocus";
@@ -62,7 +63,8 @@ export default function AccountModal({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const saving = profileSaving || passwordSaving;
+  const [writingSaving, setWritingSaving] = useState(false);
+  const saving = profileSaving || passwordSaving || writingSaving;
   function requestClose() {
     if (saving) return false;
     const hasEdits = emailDraft.trim() !== accountEmail || nameDraft.trim() !== accountName ||
@@ -206,6 +208,8 @@ export default function AccountModal({
             </p>
           </div>
         </div>
+
+        {isSchoolAdmin && !hasClass && <ReportWritingProfile settings disabled={saving} onSaving={setWritingSaving} />}
 
         {(isSchoolAdmin || hasClass || isPlatformOwner) && (
           <nav

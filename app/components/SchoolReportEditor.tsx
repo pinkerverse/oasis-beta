@@ -71,7 +71,9 @@ export default function SchoolReportEditor({ report, reportId, busy, onBusy, onS
     onBusy(true);
     setError("");
     try {
-      const data = await request({ action: action === "undo" ? "save" : action, target, changes, manual: editor?.mode === "manual" && action === "save" });
+      const data = await request({ action: action === "undo" ? "save" : action, target, changes, manual: editor?.mode === "manual" && action === "save",
+        approvedInstruction: editor?.mode === "ai" && action === "save" ? lastRequest?.instruction : undefined,
+      });
       if (action === "undo") setUndo((current) => current.slice(0, -1));
       if (action === "save") {
         // The replacement may differ in length. Undo restores the saved section verbatim.

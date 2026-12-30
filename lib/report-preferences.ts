@@ -20,6 +20,12 @@ export const WRITING_PROFILE_OPTIONS = {
   length: { concise: "Concise", detailed: "More detail" },
   voice: { strengths: "Strengths-based", developmental: "Developmental language" },
   nextSteps: { practical: "Concrete suggestions", narrative: "Work into the narrative" },
+  tone: { warm: "Warm and clear", formal: "Formal", concise: "Direct and concise" },
+  sentences: { short: "Short and direct", varied: "Naturally varied" },
+  paragraphs: { short: "Short paragraphs", flowing: "Connected paragraphs" },
+  opening: { direct: "Start with specific evidence" },
+  familyAddress: { direct: "Address families directly", neutral: "Use a neutral narrative voice" },
+  references: { initials: "Prefer initials", varied: "Vary initials and neutral pronouns" },
 } as const;
 
 export type WritingProfile = {
@@ -39,10 +45,15 @@ export function teacherWritingGuidance(metadata: Record<string, unknown> | undef
   const preference = reportWritingPreference(metadata?.oasis_report_writing_preference);
   const profile = writingProfile(metadata?.oasis_writing_profile);
   return [
-    preference === "school_default" ? "" : REPORT_WRITING_GUIDANCE[preference],
+    profile.tone ? REPORT_WRITING_GUIDANCE[profile.tone] : preference === "school_default" ? "" : REPORT_WRITING_GUIDANCE[preference],
     profile.spelling ? `Use ${WRITING_PROFILE_OPTIONS.spelling[profile.spelling]} spelling.` : "",
     profile.length === "concise" ? "Keep paragraphs concise." : profile.length === "detailed" ? "Include concrete detail when the evidence supports it." : "",
     profile.voice === "strengths" ? "Describe strengths first and use strengths-based language." : profile.voice === "developmental" ? "Use precise developmental language where supported." : "",
+    profile.sentences === "short" ? "Favor short sentences with one clear idea." : profile.sentences === "varied" ? "Vary sentence lengths naturally." : "",
+    profile.paragraphs === "short" ? "Use short paragraphs with one focus each." : profile.paragraphs === "flowing" ? "Connect related ideas into coherent paragraphs." : "",
+    profile.opening === "direct" ? "Open with a specific supported detail. Omit generic introductory sentences." : "",
+    profile.familyAddress === "direct" ? "Address the family directly where natural." : profile.familyAddress === "neutral" ? "Use a neutral narrative voice when addressing families." : "",
+    profile.references === "initials" ? "Prefer learner initials." : profile.references === "varied" ? "Vary between initials and neutral pronouns when the reference stays clear." : "",
     profile.nextSteps === "practical" ? "Make next steps practical and specific." : profile.nextSteps === "narrative" ? "Integrate next steps naturally into narrative sections." : "",
   ].filter(Boolean).join(" ");
 }
