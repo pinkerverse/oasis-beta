@@ -1,3 +1,4 @@
+import { resolveAssistantLearner } from "@/lib/ask-oasis-learner";
 import { contextTerms, mentionedObservationDate, selectContext, serializedBytes } from "@/lib/context-relevance";
 import { loadImportedLearnerContext } from "@/lib/document-import-server";
 import type { FrameworkDefinition } from "@/lib/framework";
@@ -11,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { teacherWritingGuidance } from "@/lib/report-preferences";
 
 type ContextRequest =
-  | { task: "chat"; learnerId: string | null; search: string }
+  | { task: "chat"; learnerId: string | null; question: string; previousQuestion?: string; previousLearnerId: string | null }
   | { task: "briefing" }
   | { task: "report"; learnerId: string; sections: string[]; query?: string };
 
@@ -71,9 +72,9 @@ function historicalText(value: unknown, safe: SafeText) {
   ].map((text) => safe(text, 850)).filter(Boolean).join("\n");
 }
 
-export async function retrieveOasisContext(scope: CurrentWorkspaceContext, request: ContextRequest) {
+async function assembleOasisContext(scope: CurrentWorkspaceContext, request: ContextRequest) {
   const db = await createClient();
-  const learnerId = "learnerId" in request ? request.learnerId : null;
+  const selectedId = "learnerId" in request ? request.learnerId : null;
   const report = request.task === "report";
   const briefing = request.task === "briefing";
   const includeLegacy = isSchoolAdmin(scope.role);
@@ -85,19 +86,27 @@ export async function retrieveOasisContext(scope: CurrentWorkspaceContext, reque
   const roster = await rosterQuery;
   if (roster.error) throw new Error("Class evidence could not be loaded.");
   const learners = roster.data ?? [];
-  const learner = learnerId ? learners.find((item) => item.id === learnerId) : null;
-  if (learnerId && !learner) return null;
-
+  if (selectedId && !learners.some(({ id }) => id === selectedId)) return null;
   const identities = learners.map((item) => ({ firstName: item.first_name, lastName: item.last_name }));
   const labels = new Map(learners.map((item, index) => [item.id, getLearnerInitials(identities[index])]));
   const redact = (text: string) => replaceLearnerNamesWithInitials(text, identities);
+  const focus = request.task === "chat" ? resolveAssistantLearner(
+    request.question, learners.map(({ id }) => ({ id, initials: labels.get(id) ?? "" })),
+    selectedId, request.previousLearnerId,
+  ) : null;
+  if (focus && focus.kind !== "class" && focus.kind !== "learner") return { clarification: focus, redact };
+  const learnerId = focus ? focus.kind === "learner" ? focus.id : null : selectedId;
+  const learner = learnerId ? learners.find((item) => item.id === learnerId) : null;
   const safe: SafeText = (value, limit) => {
     const text = redact(compact(value, Math.max(limit * 2, limit)));
     return reviewPrivacyText(text).requiresReview ? "" : text.slice(0, limit);
   };
+  const chatSearch = request.task === "chat"
+    ? [request.question, learnerId === request.previousLearnerId ? request.previousQuestion : ""].filter(Boolean).join(" ")
+    : "";
   const topics = request.task === "report"
     ? [...request.sections, safe(request.query, 700)].filter(Boolean)
-    : request.task === "chat" ? [safe(request.search, 700)] : [];
+    : request.task === "chat" ? [safe(chatSearch, 700)] : [];
   const now = new Date();
   function observationQuery() {
     let query = db.from("observations")
@@ -114,7 +123,7 @@ export async function retrieveOasisContext(scope: CurrentWorkspaceContext, reque
     return query.order("observation_date", { ascending: false }).order("id");
   }
 
-  const historicalSearch = request.task === "chat" ? request.search
+  const historicalSearch = request.task === "chat" ? chatSearch
     : request.task === "report" ? request.query || (request.sections.length === 1 ? request.sections[0] : "") : "";
   const searchTerms = contextTerms(safe(historicalSearch, 600)).slice(0, 4);
   const date = localDateKey(now);
@@ -259,6 +268,17 @@ export async function retrieveOasisContext(scope: CurrentWorkspaceContext, reque
     requestedDate,
     activeFramework,
     development,
+    learnerId,
     learnerLabel: learnerId ? labels.get(learnerId) ?? null : null,
   };
+}
+
+
+type ContextResult = Awaited<ReturnType<typeof assembleOasisContext>>;
+type AssembledContext = Exclude<ContextResult, { clarification: unknown }>;
+
+export function retrieveOasisContext(scope: CurrentWorkspaceContext, request: Exclude<ContextRequest, { task: "chat" }>): Promise<AssembledContext>;
+export function retrieveOasisContext(scope: CurrentWorkspaceContext, request: ContextRequest): Promise<ContextResult>;
+export function retrieveOasisContext(scope: CurrentWorkspaceContext, request: ContextRequest): Promise<ContextResult> {
+  return assembleOasisContext(scope, request);
 }
