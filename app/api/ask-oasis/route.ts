@@ -1,4 +1,6 @@
 import OpenAI from "openai";
+import { askOasisTrialModel, writingModelOptions } from "@/lib/oasis-trial-models";
+import { normalizeAskCitations } from "@/lib/ask-oasis-citations";
 import { retrieveOasisContext } from "@/lib/contextual-intelligence";
 import { selectContext } from "@/lib/context-relevance";
 import { WRITING_QUALITY } from "@/lib/writing-memory";
@@ -88,7 +90,7 @@ export async function POST(request: Request) {
 
     const openai = new OpenAI({ timeout: 18_000, maxRetries: 0 });
     const completion = await openai.responses.create({
-      model: process.env.LEARNER_INTELLIGENCE_MODEL || "gpt-4.1-mini",
+      ...writingModelOptions(process.env.ASK_OASIS_MODEL || process.env.LEARNER_INTELLIGENCE_MODEL || askOasisTrialModel),
       store: false,
       max_output_tokens: 1000,
       instructions: [
@@ -100,7 +102,7 @@ export async function POST(request: Request) {
           ? "The learner field identifies the exact subject from the active class roster. Keep the answer about that learner. Follow-up turns about a different learner are background only. Group observations may mention peers. Attribute actions and judgements only when the evidence supports attribution to the specified learner. If evidence is limited, say so and never substitute a different learner."
           : "Only identify a specific learner when the question and scoped evidence establish who is meant. Never suggest a different set of initials to stand in for a requested learner.",
         "Describe a baseline as a dated assessment when relevant. Only compare levels directly when the baseline uses the active framework.",
-        "For claims, use [1], [2] inline and return the corresponding source numbers in sources. Cite only the supplied evidence. Use plain text, concise paragraphs and no Markdown headings. Never claim to save or change records. Keep recorded judgements separate from observed actions. Treat curriculum, priorities and suggested next steps as guidance rather than proof of learning.",
+        "Put an inline citation such as [1] immediately after every claim drawn from a supplied observation. Return only the source numbers cited in the answer. Suggestions can be labeled and do not need a citation. Use plain text, concise paragraphs and no Markdown headings. Never claim to save or change records. Keep recorded judgements separate from observed actions. Treat curriculum, priorities and suggested next steps as guidance rather than proof of learning.",
         briefing
           ? "Prepare a short weekly briefing for teachers with an observed interest or pattern if evidenced, something to notice, and a practical next step. The evidence is a recent sample, so avoid whole-class totals and broad coverage claims."
           : "Answer the last question. Use earlier turns for follow-ups. If asked for an activity, give a short editable draft with materials, setup and what to notice. Tie it to the available evidence or framework.",
@@ -126,12 +128,11 @@ export async function POST(request: Request) {
     });
     const result = JSON.parse(completion.output_text) as { answer: string; sources: number[] };
     if (!result.answer?.trim() || !Array.isArray(result.sources)) throw new Error("No answer returned.");
-    const answer = retrieved.redact(result.answer.trim());
-    if (reviewPrivacyText(answer).requiresReview) throw new Error("Answer requires privacy review.");
+    const { answer, sourceNumbers } = normalizeAskCitations(retrieved.redact(result.answer), result.sources, sources.length);
+    if (!answer || reviewPrivacyText(answer).requiresReview) throw new Error("Answer requires privacy review.");
     return Response.json({
       answer, learner,
-      sources: [...new Set(result.sources)].filter((number) => Number.isInteger(number) && number > 0 && number <= sources.length)
-        .map((number) => ({ number, ...sources[number - 1] })),
+      sources: sourceNumbers.map((number) => ({ number, ...sources[number - 1] })),
     });
   } catch {
     return Response.json({ error: "Ask OASIS couldn’t prepare a response. Please try again." }, { status: 503 });

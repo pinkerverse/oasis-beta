@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { reportingTrialModel, writingModelOptions } from "@/lib/oasis-trial-models";
 
 import {
   ASB_MIDYEAR_ACTIVE_UNITS,
@@ -211,12 +212,8 @@ RELEVANT OPTIONAL SUPPLEMENTAL STATEMENTS — USE ONLY WHEN DIRECTLY EVIDENCED
 ${JSON.stringify(supplementalReportingItems, null, 2)}
 `;
     const responseRequest = {
-      model:
-        process.env.REPORT_HELPER_MODEL ||
-        process.env.PTC_NOTES_MODEL ||
-        "gpt-4.1-mini",
+      ...writingModelOptions(process.env.REPORT_HELPER_MODEL || process.env.PTC_NOTES_MODEL || reportingTrialModel, 0),
       store: false,
-      temperature: 0,
       input: reportPrompt,
       text: {
         verbosity: "medium" as const,

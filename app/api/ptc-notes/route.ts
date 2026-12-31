@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { reportingTrialModel, writingModelOptions } from "@/lib/oasis-trial-models";
 import { WRITING_QUALITY } from "@/lib/writing-memory";
 import { loadWritingMemory, writingGuidance } from "@/lib/writing-memory-server";
 import { loadImportedLearnerContext } from "@/lib/document-import-server";
@@ -575,9 +576,8 @@ RELEVANT OPTIONAL SUPPLEMENTAL STATEMENTS — USE ONLY WHEN DIRECTLY EVIDENCED
 ${JSON.stringify(supplementalReportingItems, null, 2)}
     `;
     const responseRequest = {
-      model: process.env.PTC_NOTES_MODEL || "gpt-4.1-mini",
+      ...writingModelOptions(process.env.PTC_NOTES_MODEL || reportingTrialModel, 0),
       store: false,
-      temperature: 0,
       input: ptcPrompt,
       text: {
         format: {
