@@ -243,84 +243,6 @@ function ObservationModal({
     );
   }
 
-  async function analyseSavedObservations(
-    savedObservations: Array<{ id?: string; learner_ids?: string[]; framework_key?: string }>,
-    safeObservation: string
-  ) {
-    try {
-      const response = await fetch("/api/analyse-observation", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          observation: safeObservation,
-          observationDate,
-          frameworkKey: savedObservations[0]?.framework_key ?? frameworkKey,
-          learners: selectedLearners.map((id) => {
-            const learner = learners.find((item) => item.id === id);
-            return {
-              id,
-              name: learner ? getLearnerInitials(learner) : id,
-              dateOfBirth: learner?.dateOfBirth || null,
-            };
-          }),
-        }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error("Background analysis failed.");
-
-      await Promise.all(
-        savedObservations.map(async (savedObservation) => {
-          if (!savedObservation.id) return;
-          const learnerId = savedObservation.learner_ids?.[0];
-          const learnerAnalysis = Array.isArray(result.learnerAnalyses)
-            ? result.learnerAnalyses.find(
-                (entry: { learnerId?: string }) => entry.learnerId === learnerId
-              )
-            : null;
-          const frameworkMatches = Array.isArray(learnerAnalysis?.frameworkMatches)
-            ? learnerAnalysis.frameworkMatches
-            : [];
-          const update = await fetch("/api/observation-inbox", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              id: savedObservation.id,
-              action: learnerAnalysis ? "analysis_complete" : "processing_failed",
-              framework_matches: frameworkMatches,
-              next_steps: Array.isArray(learnerAnalysis?.nextSteps)
-                ? learnerAnalysis.nextSteps
-                : [],
-              assessment_context: result.assessmentContext ?? null,
-              ai_level:
-                frameworkMatches.length === 1
-                  ? frameworkMatches[0]?.suggestedLevel || "Per-area judgements"
-                  : "Per-area judgements",
-            }),
-          });
-          if (!update.ok) throw new Error("Background analysis could not be saved.");
-        })
-      );
-    } catch {
-      await Promise.all(
-        savedObservations.map((savedObservation) =>
-          savedObservation.id
-            ? fetch("/api/observation-inbox", {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  id: savedObservation.id,
-                  action: "processing_failed",
-                }),
-              })
-            : Promise.resolve()
-        )
-      );
-    } finally {
-      window.dispatchEvent(new Event("oasis:observation-inbox-updated"));
-      cachedContext = null;
-    }
-  }
-
   async function saveObservation() {
     const safeObservation = replaceLearnerNamesWithInitials(
       observation,
@@ -353,11 +275,8 @@ function ObservationModal({
       if (!response.ok) {
         throw new Error(result.error || "The observation could not be saved.");
       }
-      const savedObservations = Array.isArray(result.observations)
-        ? result.observations
-        : [];
+      cachedContext = null;
       window.dispatchEvent(new Event("oasis:observation-inbox-updated"));
-      void analyseSavedObservations(savedObservations, safeObservation);
       await onSaved?.();
       onClose();
     } catch (saveError) {

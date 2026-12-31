@@ -71,12 +71,18 @@ test("an Observe priority keeps its area, statement and activity on the same fra
   );
 });
 
-test("saving an observation stays responsive while analysis finishes in the background", () => {
+test("observation capture and retry hand processing off to the server", () => {
   const modals = source("../app/components/ClassActionModals.tsx");
+  const page = source("../app/page.tsx");
+  const inbox = source("../app/components/ObservationInboxModal.tsx");
+  const route = source("../app/api/observation-inbox/route.ts");
 
   assert.match(modals, /fetch\("\/api\/observation-inbox", \{/);
-  assert.match(modals, /void analyseSavedObservations\(savedObservations, safeObservation\)/);
-  assert.match(modals, /fetch\("\/api\/analyse-observation", \{/);
-  assert.match(modals, /action: learnerAnalysis \? "analysis_complete" : "processing_failed"/);
+  assert.doesNotMatch(modals, /fetch\("\/api\/analyse-observation"/);
+  const quickCapture = page.slice(page.indexOf("async function saveQuickObservationToInbox()"));
+  assert.doesNotMatch(quickCapture.slice(0, quickCapture.indexOf("\n}")), /fetch\("\/api\/analyse-observation"/);
+  assert.match(inbox, /action: "processing_retry"/);
+  assert.doesNotMatch(inbox, /fetch\("\/api\/analyse-observation"/);
+  assert.match(route, /after\(async \(\) => \{[\s\S]*?runObservationAnalysisJobs\(ids\)/);
   assert.match(modals, /oasis:observation-inbox-updated/);
 });

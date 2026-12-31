@@ -5712,15 +5712,6 @@ async function saveQuickObservationToInbox() {
   }
   if (!privacySafeObservation.trim() || selectedChildren.length === 0) return;
 
-  const capturedLearners = selectedChildren.map((id) => {
-    const pupil = pupils.find((candidate) => candidate.id === id);
-    return {
-      id,
-      name: pupil ? getLearnerInitials(pupil) : id,
-      dateOfBirth: pupil?.dateOfBirth || null,
-    };
-  });
-
   try {
     setSavingQuickObservation(true);
     setObservationPrivacyError("");
@@ -5739,89 +5730,6 @@ async function saveQuickObservationToInbox() {
     if (!response.ok) {
       throw new Error(result.error || "The observation could not be saved.");
     }
-    const savedObservations = Array.isArray(result.observations)
-      ? result.observations
-      : [];
-
-    void (async () => {
-      try {
-        const analysisResponse = await fetch("/api/analyse-observation", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            observation: privacySafeObservation,
-            observationDate,
-            frameworkKey: activeFramework.key,
-            learners: capturedLearners,
-          }),
-        });
-        const analysisResult = await analysisResponse.json().catch(() => ({}));
-        if (!analysisResponse.ok) throw new Error("Background analysis failed.");
-
-        await Promise.all(savedObservations.map(async (savedObservation: { id?: string; learner_ids?: string[] }) => {
-          if (!savedObservation.id) return;
-          const learnerId = savedObservation.learner_ids?.[0];
-          const learnerAnalysis = Array.isArray(analysisResult.learnerAnalyses)
-            ? analysisResult.learnerAnalyses.find(
-                (entry: { learnerId?: string }) => entry.learnerId === learnerId
-              )
-            : null;
-          try {
-            if (!learnerAnalysis) {
-              throw new Error("Background analysis returned no learner result.");
-            }
-            const matches = Array.isArray(learnerAnalysis.frameworkMatches)
-              ? learnerAnalysis.frameworkMatches
-              : [];
-            const updateResponse = await fetch("/api/observation-inbox", {
-              method: "PATCH",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                id: savedObservation.id,
-                action: "analysis_complete",
-                framework_matches: matches,
-                next_steps: Array.isArray(learnerAnalysis.nextSteps)
-                  ? learnerAnalysis.nextSteps
-                  : [],
-                assessment_context: analysisResult.assessmentContext ?? null,
-                ai_level:
-                  matches.length === 1
-                    ? matches[0]?.suggestedLevel || "Per-area judgements"
-                    : "Per-area judgements",
-              }),
-            });
-            if (!updateResponse.ok) {
-              throw new Error("The completed analysis could not be saved.");
-            }
-          } catch {
-            await fetch("/api/observation-inbox", {
-              method: "PATCH",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                id: savedObservation.id,
-                action: "processing_failed",
-              }),
-            });
-          }
-        }));
-      } catch {
-        await Promise.all(savedObservations.map((savedObservation: { id?: string }) =>
-          savedObservation.id
-            ? fetch("/api/observation-inbox", {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  id: savedObservation.id,
-                  action: "processing_failed",
-                }),
-              })
-            : Promise.resolve()
-        ));
-      } finally {
-        window.dispatchEvent(new Event("oasis:observation-inbox-updated"));
-      }
-    })();
-
     window.dispatchEvent(new Event("oasis:observation-inbox-updated"));
     setObservation("");
     setSelectedChildren([]);

@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 
 import {
   isObservationCategory,
@@ -8,6 +8,7 @@ import {
   frameworks,
   type FrameworkDefinition,
 } from "@/lib/framework";
+import { runObservationAnalysisJobs } from "@/lib/observation-analysis-worker";
 import { normaliseReviewedFrameworkMatches } from "@/lib/observation-learning-review";
 import { loadPlanningFramework } from "@/lib/planning-server";
 import {
@@ -22,6 +23,17 @@ import { createClient as createServerSupabaseClient } from "@/lib/supabase/serve
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+function startObservationProcessing(ids: string[]) {
+  after(async () => {
+    try {
+      await runObservationAnalysisJobs(ids);
+    } catch {
+      console.error("Observation analysis is queued for the scheduled worker.");
+    }
+  });
+}
 
 function text(value: unknown, maximumLength = 8_000) {
   return typeof value === "string" ? value.trim().slice(0, maximumLength) : "";
@@ -293,6 +305,7 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+  startObservationProcessing((data ?? []).map(({ id }) => id));
   return NextResponse.json({ observations: data ?? [] });
 }
 
@@ -332,6 +345,17 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Choose a valid observation category." }, { status: 400 });
     }
 
+    const previousLearners = new Set(learnerIds(existing.learner_ids));
+    const sourceChanged = observation !== existing.observation ||
+      selectedLearners.length !== previousLearners.size ||
+      selectedLearners.some((id) => !previousLearners.has(id));
+    if (sourceChanged && existing.review_status === "needs_review" && existing.workspace_id && existing.created_by) {
+      update.processing_status = "processing";
+      update.framework_matches = [];
+      update.next_steps = [];
+      update.assessment_context = null;
+      update.ai_level = "Processing";
+    }
     update.observation = observation;
     update.learner_ids = selectedLearners;
     update.observation_category = category;
@@ -399,22 +423,16 @@ export async function PATCH(request: Request) {
     update.observation_category = "share_later";
     update.sharing_status = "shared";
     update.shared_at = new Date().toISOString();
-  } else if (action === "analysis_complete") {
-    update.processing_status = "completed";
-    update.framework_matches = Array.isArray(body.framework_matches)
-      ? body.framework_matches
-      : [];
-    update.next_steps = Array.isArray(body.next_steps) ? body.next_steps : [];
-    update.assessment_context =
-      body.assessment_context && typeof body.assessment_context === "object"
-        ? body.assessment_context
-        : null;
-    update.ai_level = text(body.ai_level, 120) || "Per-area judgements";
-    update.teacher_level = "Pending teacher review";
   } else if (action === "processing_retry") {
+    if (existing.review_status !== "needs_review" || !existing.workspace_id || !existing.created_by) {
+      return NextResponse.json({ error: "This observation is unavailable for background analysis." }, { status: 409 });
+    }
+    if (existing.processing_status === "completed") {
+      return NextResponse.json({ observation: existing });
+    }
     update.processing_status = "processing";
-  } else if (action === "processing_failed") {
-    update.processing_status = "failed";
+  } else if (action === "analysis_complete" || action === "processing_failed") {
+    return NextResponse.json({ error: "Observation analysis is now handled by OASIS." }, { status: 409 });
   } else if (action === "sharing_status" && isObservationSharingStatus(body.sharing_status)) {
     update.sharing_status = body.sharing_status;
   } else {
@@ -432,6 +450,7 @@ export async function PATCH(request: Request) {
 
   const { data, error } = await updateQuery.select().single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (update.processing_status === "processing") startObservationProcessing([data.id]);
   return NextResponse.json({ observation: data });
 }
 

@@ -128,7 +128,7 @@ function mondayKey(now: Date) {
 }
 
 function statusLabel(observation: InboxObservation, processingIsStale: boolean) {
-  if (processingIsStale) return "Analysis interrupted";
+  if (processingIsStale) return "Analysis pending";
   if (observation.processing_status === "processing") return "Analyzing framework";
   if (observation.processing_status === "failed") return "Analysis failed";
   if (observation.review_status === "confirmed") {
@@ -137,8 +137,8 @@ function statusLabel(observation: InboxObservation, processingIsStale: boolean) 
   return "Needs review";
 }
 
-function statusClasses(observation: InboxObservation, processingIsStale: boolean) {
-  if (processingIsStale || observation.processing_status === "failed") return "border-red-200 bg-red-50 text-red-700";
+function statusClasses(observation: InboxObservation) {
+  if (observation.processing_status === "failed") return "border-red-200 bg-red-50 text-red-700";
   if (observation.sharing_status === "shared") return "border-cyan-200 bg-cyan-50 text-cyan-800";
   if (observation.sharing_status === "ready_to_share") return "border-indigo-200 bg-indigo-50 text-indigo-700";
   if (observation.review_status === "confirmed") return "border-emerald-200 bg-emerald-50 text-emerald-700";
@@ -179,7 +179,7 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
   const [manualAssessmentLevel, setManualAssessmentLevel] = useState("");
   const [manualEvidence, setManualEvidence] = useState("");
 
-  const loadInbox = useCallback(async ({ showLoading = false }: { showLoading?: boolean } = {}) => {
+  const loadInbox = useCallback(async ({ showLoading = false, silent = false }: { showLoading?: boolean; silent?: boolean } = {}) => {
     const controller = new AbortController();
     let timedOut = false;
     activeLoadRef.current?.abort();
@@ -191,7 +191,7 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
 
     try {
       if (showLoading) setLoading(true);
-      setError("");
+      if (!silent) setError("");
       const response = await fetch("/api/observation-inbox", {
         cache: "no-store",
         signal: controller.signal,
@@ -201,6 +201,7 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
       setObservations(Array.isArray(result.observations) ? result.observations : []);
       setLearners(Array.isArray(result.learners) ? result.learners : []);
     } catch (loadError) {
+      if (silent) return;
       if (controller.signal.aborted) {
         if (timedOut) {
           setError("The Observation Inbox is taking longer than expected. Check your connection and try again.");
@@ -251,9 +252,12 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
 
   useEffect(() => {
     if (!observations.some((item) => item.processing_status === "processing")) return;
-    const timer = window.setInterval(() => setProcessingClock(Date.now()), 10_000);
+    const timer = window.setInterval(() => {
+      setProcessingClock(Date.now());
+      if (document.visibilityState === "visible" && !activeLoadRef.current && !savingId) void loadInbox({ silent: true });
+    }, 10_000);
     return () => window.clearInterval(timer);
-  }, [observations]);
+  }, [observations, loadInbox, savingId]);
 
   const requestClose = useCallback(() => {
     if (draft && !window.confirm("Discard your unsaved observation changes?")) return;
@@ -588,61 +592,7 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
   }
 
   async function retryAnalysis(observation: InboxObservation) {
-    const selectedLearners = (observation.learner_ids || [])
-      .map((id) => learnerMap.get(id))
-      .filter((learner): learner is Learner => Boolean(learner));
-    if (selectedLearners.length === 0 || !observation.observation?.trim()) return;
-
-    const processing = await updateObservation(observation.id, {
-      action: "processing_retry",
-    });
-    if (!processing) return;
-
-    try {
-      const response = await fetch("/api/analyse-observation", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          observation: observation.observation,
-          observationDate: observation.observation_date,
-          frameworkKey: observation.framework_key || "eyfs",
-          learners: selectedLearners.map((learner) => ({
-            id: learner.id,
-            name: learnerInitials(learner),
-            dateOfBirth: learner.date_of_birth || null,
-          })),
-        }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "AI processing failed again.");
-      const analysis = Array.isArray(result.learnerAnalyses)
-        ? result.learnerAnalyses.find(
-            (entry: { learnerId?: string }) =>
-              entry.learnerId === selectedLearners[0]?.id
-          )
-        : null;
-      if (!analysis) throw new Error("AI processing returned no learner analysis.");
-      const matches = Array.isArray(analysis.frameworkMatches)
-        ? analysis.frameworkMatches
-        : [];
-      await updateObservation(observation.id, {
-        action: "analysis_complete",
-        framework_matches: matches,
-        next_steps: Array.isArray(analysis.nextSteps) ? analysis.nextSteps : [],
-        assessment_context: result.assessmentContext ?? null,
-        ai_level:
-          matches.length === 1
-            ? matches[0]?.suggestedLevel || "Per-area judgements"
-            : "Per-area judgements",
-      });
-    } catch (retryError) {
-      await updateObservation(observation.id, { action: "processing_failed" });
-      setError(
-        retryError instanceof Error
-          ? retryError.message
-          : "AI processing failed again. The original observation is still safe."
-      );
-    }
+    await updateObservation(observation.id, { action: "processing_retry" });
   }
 
   return createPortal(
@@ -735,7 +685,7 @@ export default function ObservationInboxModal({ onClose, onChanged }: Props) {
                     <article key={observation.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div><p className="font-bold text-slate-900">{names.join(", ") || "Learner not assigned"}</p><p className="mt-1 text-xs text-slate-500">{displayDate(observation)}{ageInDays >= 3 && observation.review_status !== "confirmed" ? ` · ${ageInDays} days old` : ""}</p></div>
-                        <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${statusClasses(observation, processingIsStale)}`}>{statusLabel(observation, processingIsStale)}</span>
+                        <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${statusClasses(observation)}`}>{statusLabel(observation, processingIsStale)}</span>
                       </div>
 
                       {isEditing ? (

@@ -1,0 +1,5 @@
+{
+  "crons": [
+    { "path": "/api/internal/observation-analysis", "schedule": "*/5 * * * *" }
+  ]
+}
