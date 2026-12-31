@@ -3,9 +3,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import OasisLoading from "@/app/components/OasisLoading";
+import type { FocusFollowUp } from "@/lib/focus-follow-ups";
 import type { WholeClassFocus } from "@/lib/whole-class-focus";
 
-type LoadResult = { date: string; focus: WholeClassFocus | null; failed?: boolean };
+type LoadResult = { date: string; focus: WholeClassFocus | null; followUps?: FocusFollowUp[]; failed?: boolean };
 
 export default function WholeClassDailyFocus({
   date,
@@ -28,8 +29,8 @@ export default function WholeClassDailyFocus({
       signal: controller.signal,
     }).then(async (response) => {
       if (!response.ok) throw new Error("Whole-class Daily Focus could not be loaded.");
-      const data = await response.json() as { wholeClassFocus: WholeClassFocus | null };
-      if (!controller.signal.aborted) setResult({ date, focus: data.wholeClassFocus });
+      const data = await response.json() as { wholeClassFocus: WholeClassFocus | null; followUps?: FocusFollowUp[] };
+      if (!controller.signal.aborted) setResult({ date, focus: data.wholeClassFocus, followUps: data.followUps });
     }).catch(() => {
       if (!controller.signal.aborted) setResult({ date, focus: null, failed: true });
     });
@@ -118,6 +119,25 @@ export default function WholeClassDailyFocus({
           </details>
           {children(focus)}
         </>
+      )}
+      {!!current?.followUps?.length && (
+        <div className="mt-4 space-y-2">
+          <h3 className="text-sm font-semibold text-slate-800">Next steps to revisit</h3>
+          {current.followUps.map((item) => (
+            <article key={item.observationId} className="rounded-xl border border-slate-200 bg-white/80 px-3 py-2.5 [overflow-wrap:anywhere]">
+              <p className="text-xs font-semibold text-slate-600">{item.learnerInitials} · {item.objective}</p>
+              <p className="mt-1 text-sm leading-5 text-slate-800">{item.suggestion}</p>
+              <details className="mt-1.5 text-xs text-slate-600">
+                <summary className="cursor-pointer font-medium">Why this came up</summary>
+                <p className="mt-1">{item.reason}</p>
+                <blockquote className="mt-1 border-l-2 border-slate-200 pl-2">
+                  <time dateTime={item.observedOn}>{item.observedOn}</time>
+                  <p className="mt-0.5">{item.evidence}</p>
+                </blockquote>
+              </details>
+            </article>
+          ))}
+        </div>
       )}
     </section>
   );

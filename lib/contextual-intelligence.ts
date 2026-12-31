@@ -1,4 +1,5 @@
 import { resolveAssistantLearner } from "@/lib/ask-oasis-learner";
+import { contextEvidenceText } from "@/lib/context-evidence";
 import { contextTerms, mentionedObservationDate, selectContext, serializedBytes } from "@/lib/context-relevance";
 import { loadImportedLearnerContext } from "@/lib/document-import-server";
 import type { FrameworkDefinition } from "@/lib/framework";
@@ -6,7 +7,6 @@ import { resolveLearnerDevelopmentContext } from "@/lib/learner-development-cont
 import { getLearnerInitials, replaceLearnerNamesWithInitials } from "@/lib/learner-privacy";
 import { localDateKey } from "@/lib/observation-inbox";
 import { mondayOf, upcomingMonday } from "@/lib/planning";
-import { reviewPrivacyText } from "@/lib/privacy-guardrails";
 import { isSchoolAdmin, type CurrentWorkspaceContext } from "@/lib/supabase/current-workspace";
 import { createClient } from "@/lib/supabase/server";
 import { englishVariant, requestedWritingContext } from "@/lib/writing-memory";
@@ -98,10 +98,7 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
   if (focus && focus.kind !== "class" && focus.kind !== "learner") return { clarification: focus, redact };
   const learnerId = focus ? focus.kind === "learner" ? focus.id : null : selectedId;
   const learner = learnerId ? learners.find((item) => item.id === learnerId) : null;
-  const safe: SafeText = (value, limit) => {
-    const text = redact(compact(value, Math.max(limit * 2, limit)));
-    return reviewPrivacyText(text).requiresReview ? "" : text.slice(0, limit);
-  };
+  const safe: SafeText = (value, limit) => contextEvidenceText(value, redact, limit);
   const chatSearch = request.task === "chat"
     ? [request.question, learnerId === request.previousLearnerId ? request.previousQuestion : ""].filter(Boolean).join(" ")
     : "";

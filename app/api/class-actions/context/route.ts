@@ -1,3 +1,4 @@
+import { followUpWindow, selectFocusFollowUps } from "@/lib/focus-follow-ups";
 import type { FrameworkDefinition } from "@/lib/framework";
 import { loadPlanningFramework } from "@/lib/planning-server";
 import { mondayOf, parsePlan } from "@/lib/planning";
@@ -331,7 +332,16 @@ export async function GET(request: Request) {
         )
       : observationQuery.eq("workspace_id", context.workspaceId);
 
-    const [learnerResult, observationResult, noteResult, settingsResult, planResult] =
+    // A small narrative window for continuity, separate from coverage counts.
+    // Use the exact current workspace for text, including for school admins.
+    const followUpQuery = focusDate ? db.from("observations")
+      .select("id,observation,observation_date,framework_key,learner_ids,framework_matches,next_steps")
+      .eq("school_id", context.schoolId).eq("workspace_id", context.workspaceId)
+      .eq("review_status", "confirmed").eq("processing_status", "completed")
+      .gte("observation_date", followUpWindow(focusDate)).lte("observation_date", focusDate)
+      .order("observation_date", { ascending: false }).order("id").limit(96) : null;
+
+    const [learnerResult, observationResult, noteResult, settingsResult, planResult, followUpResult] =
       await Promise.all([
         learnerQuery.order("first_name"),
         observationQuery
@@ -354,6 +364,7 @@ export async function GET(request: Request) {
           .eq("workspace_id", context.workspaceId)
           .eq("week_start", planWeek)
           .maybeSingle() : null,
+        followUpQuery,
       ]);
 
     if (learnerResult.error || observationResult.error || noteResult.error) {
@@ -426,8 +437,14 @@ export async function GET(request: Request) {
       });
       const activity = selection && (selection.activity ??
         await generateWholeClassActivity(selection.area, selection.objective));
+      const followUps = selectFocusFollowUps({
+        date: focusDate, frameworkKey: frameworkRecord.definition.key,
+        objectives: frameworkRecord.definition.areaDefinitions.flatMap((area) => area.statements),
+        focusObjective: selection?.objective, learners, observations: followUpResult?.data ?? [],
+      });
       return Response.json({
         wholeClassFocus: activity ? { ...selection, activity } : null,
+        followUps,
       }, { headers: { "Cache-Control": "private, no-store" } });
     }
     const configuredLabels = Array.isArray(settingsResult.data?.status_labels)
