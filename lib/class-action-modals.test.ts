@@ -86,3 +86,10 @@ test("observation capture and retry hand processing off to the server", () => {
   assert.match(route, /after\(async \(\) => \{[\s\S]*?runObservationAnalysisJobs\(ids\)/);
   assert.match(modals, /oasis:observation-inbox-updated/);
 });
+
+
+test("observation analysis discards next steps if no learner evidence match survives validation", () => {
+  const analyzer = source("./analyse-observation-server.ts");
+  assert.match(analyzer, /OBSERVATION_ANALYSIS_MODEL \|\| "gpt-5\.4"/);
+  assert.match(analyzer, /const frameworkMatches = validateFrameworkMatches\(rawAnalysis.frameworkMatches, learner.id\);\s*const nextSteps =\s*frameworkMatches.length > 0 && Array.isArray\(rawAnalysis.nextSteps\)/);
+});

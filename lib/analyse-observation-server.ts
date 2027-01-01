@@ -1,5 +1,6 @@
 import "server-only";
 import OpenAI from "openai";
+import { writingModelOptions } from "@/lib/oasis-trial-models";
 
 import {
   frameworks,
@@ -459,7 +460,7 @@ if (learnersWithoutValidDob.length > 0) {
   );
 }
     const response = await openai.responses.create({
-      model: "gpt-4.1-mini",
+      ...writingModelOptions(process.env.OBSERVATION_ANALYSIS_MODEL || "gpt-5.4"),
       store: false,
 
       input: `
@@ -554,7 +555,7 @@ Assessment rules:
 - Assess each learner independently.
 - Only assign evidence to a learner when the observation clearly attributes that evidence to that learner.
 - Never copy evidence, framework matches, levels, confidence or next steps from one learner to another.
-- If a selected learner has no clearly attributable evidence in the observation, return that learner with an empty frameworkMatches array.
+- If a selected learner has no clearly attributable evidence in the observation, return empty frameworkMatches and nextSteps arrays for that learner.
 - Do not infer that an action performed by one named learner was also performed by another learner.
 - For group observations, separate each learner's individual contribution before making assessment judgements.
 - Each learner's nextSteps must be based only on that learner's own evidenced learning.
@@ -1208,8 +1209,9 @@ const validatedLearnerAnalyses:
       )
     );
 
+    const frameworkMatches = validateFrameworkMatches(rawAnalysis.frameworkMatches, learner.id);
     const nextSteps =
-      Array.isArray(rawAnalysis.nextSteps)
+      frameworkMatches.length > 0 && Array.isArray(rawAnalysis.nextSteps)
         ? rawAnalysis.nextSteps
             .filter(
               (step: unknown): step is string =>
@@ -1225,11 +1227,7 @@ const validatedLearnerAnalyses:
       learnerId: learner.id,
       learnerName: learner.name,
       confidence,
-      frameworkMatches:
-        validateFrameworkMatches(
-          rawAnalysis.frameworkMatches,
-          learner.id
-        ),
+      frameworkMatches,
       nextSteps,
     };
   });
