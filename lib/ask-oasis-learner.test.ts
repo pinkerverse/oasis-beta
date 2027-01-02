@@ -54,6 +54,7 @@ test("questions about teaching and observation coverage change scope from the pr
     "How can I find more evidence in expressive arts and design?",
     "Which areas have the least evidence?",
     "How could I collect observations in the outdoor area?",
+    "Across the whole term, where is the evidence thinnest?",
   ]) {
     assert.deepEqual(resolveAssistantLearner(question, roster, "learner-a", "learner-a"), { kind: "class" });
   }

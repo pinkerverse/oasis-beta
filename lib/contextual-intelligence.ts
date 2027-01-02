@@ -1,4 +1,5 @@
 import { resolveAssistantLearner } from "@/lib/ask-oasis-learner";
+import { requestedCoveragePeriod, schoolTermCoverage } from "@/lib/ask-oasis-coverage-period";
 import { contextEvidenceText } from "@/lib/context-evidence";
 import { contextTerms, mentionedObservationDate, selectContext, serializedBytes } from "@/lib/context-relevance";
 import { loadImportedLearnerContext } from "@/lib/document-import-server";
@@ -29,6 +30,7 @@ type ObservationRow = {
   learner_ids: unknown;
   framework_matches: unknown;
   next_steps: unknown;
+  created_by?: string | null;
   teacher_notes?: string | null;
 };
 
@@ -113,10 +115,27 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
     ? [...request.sections, safe(request.query, 700)].filter(Boolean)
     : request.task === "chat" ? [safe(chatSearch, 700)] : [];
   const now = new Date();
+  const date = localDateKey(now);
+  const coveragePeriod = request.task === "chat" && classChat
+    ? requestedCoveragePeriod(request.question) ?? (request.previousLearnerId === null && /^(?:and\b|how about\b|what about\b)/i.test(request.question.trim())
+      ? requestedCoveragePeriod(request.previousQuestion ?? "") : undefined)
+    : undefined;
+  let termCoverage: ReturnType<typeof schoolTermCoverage> = null;
+  const termRequested = coveragePeriod === "term" || coveragePeriod === "previous-term";
+  if (termRequested) {
+    const academicYear = await db.from("school_academic_years").select("id")
+      .eq("school_id", scope.schoolId).eq("is_current", true).maybeSingle();
+    if (academicYear.error) throw new Error("The school calendar could not be loaded.");
+    if (academicYear.data) {
+      const terms = await db.from("school_terms").select("name, start_date, end_date").eq("academic_year_id", academicYear.data.id);
+      if (terms.error) throw new Error("The school calendar could not be loaded.");
+      termCoverage = schoolTermCoverage(terms.data ?? [], date, coveragePeriod);
+    }
+  }
   function observationQuery(coverageOnly = false) {
     let query = db.from("observations")
       .select<string, ObservationRow>(coverageOnly
-        ? "id, observation, learner_ids, framework_matches"
+        ? "id, observation, learner_ids, framework_matches, created_by"
         : report
         ? "id, observation, observation_date, created_at, learner_ids, framework_matches, next_steps, teacher_notes"
         : "id, observation, observation_date, created_at, learner_ids, framework_matches, next_steps")
@@ -127,13 +146,13 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
       query = query.gte("observation_date", localDateKey(new Date(now.getTime() - 6 * 86_400_000)))
         .lte("observation_date", localDateKey(now));
     }
+    if (termCoverage) query = query.gte("observation_date", termCoverage.from).lte("observation_date", termCoverage.through);
     return query.order("observation_date", { ascending: false }).order("id");
   }
 
   const historicalSearch = request.task === "chat" ? chatSearch
     : request.task === "report" ? request.query || (request.sections.length === 1 ? request.sections[0] : "") : "";
   const searchTerms = contextTerms(safe(historicalSearch, 600)).slice(0, 4);
-  const date = localDateKey(now);
   const coverageStart = new Date(now);
   coverageStart.setDate(coverageStart.getDate() - 27);
   const coverageFrom = localDateKey(coverageStart);
@@ -141,8 +160,17 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
   function coverageQuery() {
     return observationQuery(true).gte("observation_date", coverageFrom).lte("observation_date", date).limit(coverageLimit + 1);
   }
+  async function loadTermObservations() {
+    const rows: ObservationRow[] = [];
+    for (let offset = 0; ; offset += coverageLimit) {
+      const page = await observationQuery(true).range(offset, offset + coverageLimit - 1);
+      if (page.error) throw new Error("Term observations could not be loaded.");
+      rows.push(...page.data);
+      if (page.data.length < coverageLimit) return rows;
+    }
+  }
   const requestedDate = request.task === "report" && request.query ? mentionedObservationDate(request.query, date) : undefined;
-  const [recent, matches, dated, frameworkRow, settingsRow, plans, baselines, notes, history, priorPtc, documents, writingMemory, classCoverageRows, ownCoverageRows] = await Promise.all([
+  const [recent, matches, dated, frameworkRow, settingsRow, plans, baselines, notes, history, priorPtc, documents, writingMemory, classCoverageRows, ownCoverageRows, termRows] = await Promise.all([
     observationQuery().limit(report ? 100 : 48),
     searchTerms.length ? observationQuery()
       .or(searchTerms.map((term) => `observation.ilike.*${term}*`).join(",")).limit(24) : null,
@@ -166,8 +194,9 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
       .eq("report_kind", "ptc").order("generated_at", { ascending: false }).limit(1).maybeSingle() : null,
     report && learnerId ? loadImportedLearnerContext(scope, learnerId, identities) : [],
     writingAudience ? loadWritingMemory(db, scope) : null,
-    classChat ? coverageQuery() : null,
-    classChat ? coverageQuery().eq("created_by", scope.userId) : null,
+    classChat && !termRequested ? coverageQuery() : null,
+    classChat && !termRequested ? coverageQuery().eq("created_by", scope.userId) : null,
+    termCoverage ? loadTermObservations() : null,
   ]);
   if (recent.error || matches?.error || dated?.error || notes?.error || history?.error || priorPtc?.error || frameworkRow.error || settingsRow.error || plans.error || baselines?.error) {
     throw new Error("Learner evidence could not be loaded.");
@@ -254,10 +283,9 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
   const activeLearnerIds = new Set(labels.keys());
   const activeAreaNames = activeAreaDefinitions.map(({ name }) => name.trim()).filter(Boolean);
   const questionEnvironments = classChat ? namedLearningEnvironments(chatSearch) : [];
-  function coverageSummary(result: typeof classCoverageRows) {
-    if (!result || result.error) return null;
-    const rows = result.data ?? [];
-    const records = rows.slice(0, coverageLimit).map((row) => ({
+  function coverageSummary(rows: ObservationRow[] | null) {
+    if (!rows) return null;
+    const records = (termRequested ? rows : rows.slice(0, coverageLimit)).map((row) => ({
       id: row.id, observation: row.observation,
       learner_ids: list(row.learner_ids).filter((id): id is string => typeof id === "string"),
       framework_matches: list(row.framework_matches).map(asRecord).map((match) => ({
@@ -272,7 +300,7 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
       .sort((first, second) => first.learnersObserved - second.learnersObserved || first.evidenceRecords - second.evidenceRecords);
     return {
       confirmedRecords: records.length,
-      sampleCapped: rows.length > coverageLimit,
+      sampleCapped: !termRequested && rows.length > coverageLimit,
       unidentifiedEnvironments: unidentifiedObservations,
       environments: environments.map(({ label, evidenceRecords, learnersObserved, learningAreas }) => ({
         label, evidenceRecords, learnersObserved, learningAreas: learningAreas.map((area) => safe(area, 90)),
@@ -281,10 +309,10 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
         topics, ({ area }) => area, { bytes: 1800, count: 18 }),
     };
   }
-  const classroomCoverage = classChat ? {
-    from: coverageFrom, through: date,
-    signedInEducator: coverageSummary(ownCoverageRows),
-    sharedClass: coverageSummary(classCoverageRows),
+  const classroomCoverage = classChat && (!termRequested || termCoverage) ? {
+    ...(termCoverage ?? { from: coverageFrom, through: date }),
+    signedInEducator: coverageSummary(termRows ? termRows.filter((row) => row.created_by === scope.userId) : ownCoverageRows?.data ?? null),
+    sharedClass: coverageSummary(termRows ?? classCoverageRows?.data ?? null),
     environmentIdeas: questionEnvironments.map(({ label, enhancement }) => ({ label, enhancement })),
   } : undefined;
   const development = learner && activeFramework
@@ -341,6 +369,7 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
     learnerLabel: learnerId ? labels.get(learnerId) ?? null : null,
     classEvidenceCoverage,
     classroomCoverage,
+    termCoverageUnavailable: termRequested && !termCoverage,
   };
 }
 

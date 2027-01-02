@@ -11,7 +11,7 @@ const shortLabel = /^[\p{L}\p{N}]{1,3}$/u;
 const educatorContext = /\b(?:my|our) (?:class|children|learners|observations|evidence|teaching|classroom)\b|\bheat[- ]?map\b/i;
 const recordingGap = /\b(?:I|we) (?:have|recorded|logged|captured) (?:not (?:a lot of|many)|few|fewer|only|no) (?:observations|records|evidence)\b/i;
 const observationPractice = /\b(?:where|what|when) (?:do|should|could|can) (?:I|we) (?:teach|observe|record|notice|look for)\b|\b(?:find|gather|collect|capture|record|get|look for)\s+(?:(?:some|more|enough|further)\s+)?(?:evidence|observations)\b/i;
-const coverageReview = /\b(?:what am I|what are we) missing\b|\b(?:where|which|what)\b[^.!?]*\b(?:coverage|gaps?|under[- ]?represented|less evidence|least evidence|fewest observations)\b|\b(?:across|in|for) (?:all|these|those) (?:of )?(?:the )?(?:areas|strands|environments)\b/i;
+const coverageReview = /\b(?:what am I|what are we) missing\b|\b(?:where|which|what)\b[^.!?]*\b(?:coverage|gaps?|thinnest|under[- ]?represented|less evidence|least evidence|fewest observations)\b|\b(?:across|in|for) (?:all|these|those) (?:of )?(?:the )?(?:areas|strands|environments)\b/i;
 const learnerFollowUp = /\b(?:he|she|him|her|his|this learner|that learner|this child|that child)\b/i;
 
 export function resolveAssistantLearner(
