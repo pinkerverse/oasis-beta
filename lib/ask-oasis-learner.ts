@@ -8,6 +8,10 @@ type Focus =
 
 const commonWords = new Set(["AI", "AM", "AN", "AS", "AT", "BE", "BY", "DO", "GO", "HE", "IF", "IN", "IS", "IT", "ME", "MY", "NO", "OF", "OH", "OK", "ON", "OR", "PE", "SO", "TA", "TO", "UOI", "UP", "US", "WE"]);
 const shortLabel = /^[\p{L}\p{N}]{1,3}$/u;
+const educatorContext = /\b(?:my|our) (?:class|children|learners|observations|evidence|teaching|classroom)\b|\bheat[- ]?map\b/i;
+const recordingGap = /\b(?:I|we) (?:have|recorded|logged|captured) (?:not (?:a lot of|many)|few|fewer|only|no) (?:observations|records|evidence)\b/i;
+const observationPractice = /\b(?:where|what|when) (?:do|should|could|can) (?:I|we) (?:teach|observe|record|notice|look for)\b/i;
+const learnerFollowUp = /\b(?:he|she|him|her|his|this learner|that learner|this child|that child)\b/i;
 
 export function resolveAssistantLearner(
   question: string,
@@ -21,6 +25,9 @@ export function resolveAssistantLearner(
   }
   const labels = new Set<string>();
   const trimmed = question.trim();
+  if (/\b(?:whole class|entire class|class[- ]wide|across (?:our|the|my) class|all (?:of )?(?:the |my |our )?(?:children|learners))\b/i.test(trimmed)) {
+    return { kind: "class" };
+  }
   const individualQuestion = /\b(?:about|for|how is|how has|how does|what did|what has|who is)\s+([\p{L}\p{N}]{2,3})(?:\s+(?:and|or)\s+([\p{L}\p{N}]{2,3}))?(?=\s|[’'?.!,]|$)/giu;
   for (const [, first, second] of trimmed.matchAll(individualQuestion)) {
     for (const token of [first, second]) {
@@ -55,7 +62,8 @@ export function resolveAssistantLearner(
     return { kind: matches.length ? "ambiguous" : "unknown", initials };
   }
 
-  if (/\b(?:whole class|entire class|across (?:our|the|my) class|class[- ]wide)\b/i.test(trimmed)) return { kind: "class" };
+  if (educatorContext.test(trimmed) || recordingGap.test(trimmed) || /\bthe (?:children|learners)\b/i.test(trimmed) ||
+      (observationPractice.test(trimmed) && !learnerFollowUp.test(trimmed))) return { kind: "class" };
   const fallback = previousId ?? selectedId;
   if (fallback && roster.some(({ id }) => id === fallback)) return { kind: "learner", id: fallback };
   return { kind: "class" };

@@ -37,7 +37,12 @@ export function selectContext<T>(
   candidates: T[],
   sections: string[],
   relevanceText: (item: T) => string,
-  { bytes, count, preferred }: { bytes: number; count: number; preferred?: (item: T) => boolean },
+  { bytes, count, preferred, coverageKeys }: {
+    bytes: number;
+    count: number;
+    preferred?: (item: T) => boolean;
+    coverageKeys?: (item: T) => readonly string[];
+  },
 ) {
   const topics = sections.map(contextTerms).filter((terms) => terms.length > 0);
   const ranked = candidates.map((item, index) => {
@@ -47,6 +52,7 @@ export function selectContext<T>(
   });
   const result: T[] = [];
   const selected = new Set<number>();
+  const covered = new Set<string>();
   let size = 2;
   const take = ({ item, index }: typeof ranked[number]) => {
     if (selected.has(index) || result.length >= count) return;
@@ -54,6 +60,7 @@ export function selectContext<T>(
     if (size + added > bytes) return;
     selected.add(index);
     result.push(item);
+    coverageKeys?.(item).forEach((key) => covered.add(key));
     size += added;
   };
 
@@ -67,6 +74,14 @@ export function selectContext<T>(
       if (match) take(match);
     }
   }
-  ranked.sort((a, b) => b.total - a.total || a.index - b.index).forEach(take);
+  ranked.sort((a, b) => b.total - a.total || a.index - b.index);
+  if (coverageKeys) {
+    // Give different learners a turn before filling with repeat evidence.
+    for (const entry of ranked) {
+      if (result.length >= count) break;
+      if (coverageKeys(entry.item).some((key) => !covered.has(key))) take(entry);
+    }
+  }
+  ranked.forEach(take);
   return result;
 }

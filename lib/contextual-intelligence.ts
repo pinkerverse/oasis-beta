@@ -3,8 +3,10 @@ import { contextEvidenceText } from "@/lib/context-evidence";
 import { contextTerms, mentionedObservationDate, selectContext, serializedBytes } from "@/lib/context-relevance";
 import { loadImportedLearnerContext } from "@/lib/document-import-server";
 import type { FrameworkDefinition } from "@/lib/framework";
+import { createFrameworkAreaResolver } from "@/lib/framework-area-matching";
 import { resolveLearnerDevelopmentContext } from "@/lib/learner-development-context";
 import { getLearnerInitials, replaceLearnerNamesWithInitials } from "@/lib/learner-privacy";
+import { namedLearningEnvironments, summariseLearningAreaCoverage, summariseLearningEnvironments } from "@/lib/learning-environment-evidence";
 import { localDateKey } from "@/lib/observation-inbox";
 import { mondayOf, upcomingMonday } from "@/lib/planning";
 import { isSchoolAdmin, type CurrentWorkspaceContext } from "@/lib/supabase/current-workspace";
@@ -97,6 +99,7 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
   ) : null;
   if (focus && focus.kind !== "class" && focus.kind !== "learner") return { clarification: focus, redact };
   const learnerId = focus ? focus.kind === "learner" ? focus.id : null : selectedId;
+  const classChat = request.task === "chat" && focus?.kind === "class";
   const learner = learnerId ? learners.find((item) => item.id === learnerId) : null;
   const safe: SafeText = (value, limit) => contextEvidenceText(value, redact, limit);
   const chatSearch = request.task === "chat"
@@ -110,9 +113,11 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
     ? [...request.sections, safe(request.query, 700)].filter(Boolean)
     : request.task === "chat" ? [safe(chatSearch, 700)] : [];
   const now = new Date();
-  function observationQuery() {
+  function observationQuery(coverageOnly = false) {
     let query = db.from("observations")
-      .select<string, ObservationRow>(report
+      .select<string, ObservationRow>(coverageOnly
+        ? "id, observation, learner_ids, framework_matches"
+        : report
         ? "id, observation, observation_date, created_at, learner_ids, framework_matches, next_steps, teacher_notes"
         : "id, observation, observation_date, created_at, learner_ids, framework_matches, next_steps")
       .eq("school_id", scope.schoolId).eq("review_status", "confirmed");
@@ -129,8 +134,15 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
     : request.task === "report" ? request.query || (request.sections.length === 1 ? request.sections[0] : "") : "";
   const searchTerms = contextTerms(safe(historicalSearch, 600)).slice(0, 4);
   const date = localDateKey(now);
+  const coverageStart = new Date(now);
+  coverageStart.setDate(coverageStart.getDate() - 27);
+  const coverageFrom = localDateKey(coverageStart);
+  const coverageLimit = 200;
+  function coverageQuery() {
+    return observationQuery(true).gte("observation_date", coverageFrom).lte("observation_date", date).limit(coverageLimit + 1);
+  }
   const requestedDate = request.task === "report" && request.query ? mentionedObservationDate(request.query, date) : undefined;
-  const [recent, matches, dated, frameworkRow, settingsRow, plans, baselines, notes, history, priorPtc, documents, writingMemory] = await Promise.all([
+  const [recent, matches, dated, frameworkRow, settingsRow, plans, baselines, notes, history, priorPtc, documents, writingMemory, classCoverageRows, ownCoverageRows] = await Promise.all([
     observationQuery().limit(report ? 100 : 48),
     searchTerms.length ? observationQuery()
       .or(searchTerms.map((term) => `observation.ilike.*${term}*`).join(",")).limit(24) : null,
@@ -154,6 +166,8 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
       .eq("report_kind", "ptc").order("generated_at", { ascending: false }).limit(1).maybeSingle() : null,
     report && learnerId ? loadImportedLearnerContext(scope, learnerId, identities) : [],
     writingAudience ? loadWritingMemory(db, scope) : null,
+    classChat ? coverageQuery() : null,
+    classChat ? coverageQuery().eq("created_by", scope.userId) : null,
   ]);
   if (recent.error || matches?.error || dated?.error || notes?.error || history?.error || priorPtc?.error || frameworkRow.error || settingsRow.error || plans.error || baselines?.error) {
     throw new Error("Learner evidence could not be loaded.");
@@ -161,6 +175,7 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
 
   const observationRows = [...new Map([...(dated?.data ?? []), ...(recent.data ?? []), ...(matches?.data ?? [])].map((row) => [row.id, row])).values()];
   const moments = new Set<string>();
+  const observationRoster = new Map<string, string[]>();
   const candidates = observationRows.flatMap((row) => {
     const text = safe(row.observation, report ? 1450 : 800);
     const date = row.observation_date || row.created_at;
@@ -168,17 +183,27 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
     if (!text || (report && moments.has(moment))) return [];
     moments.add(moment);
     const assessments = savedAssessments(row.framework_matches, safe);
+    const rosterIds = list(row.learner_ids).filter((id): id is string => typeof id === "string" && labels.has(id));
+    if (classChat) observationRoster.set(row.id, rosterIds);
     return [{
       id: row.id, date, observation: text,
-      learners: list(row.learner_ids).map((id) => typeof id === "string" ? labels.get(id) : undefined).filter(Boolean),
+      learners: rosterIds.map((id) => labels.get(id)).filter(Boolean),
       assessments,
-      suggestedNextSteps: list(row.next_steps).slice(0, 4).map((step) => safe(step, 220)).filter(Boolean),
+      suggestedNextSteps: classChat ? [] : list(row.next_steps).slice(0, 4).map((step) => safe(step, 220)).filter(Boolean),
       privateCalibration: report ? safe(row.teacher_notes, 450) : "",
     }];
   });
+  const representedLearners = (item: { id: string }) => observationRoster.get(item.id) ?? [];
   const selected = selectContext(candidates, topics, (item) =>
-    [item.observation, ...item.assessments.flatMap((match) => [match.strand, ...match.objectives.map((objective) => objective.objective)])].join(" "),
-  report ? { bytes: 16_000, count: 32, preferred: (item) => !!requestedDate && item.date?.slice(0, 10) === requestedDate } : { bytes: 7_800, count: 18 });
+    [item.observation,
+      ...(classChat ? namedLearningEnvironments(item.observation).map(({ label }) => label) : []),
+      ...item.assessments.flatMap((match) => [match.strand, ...match.objectives.map((objective) => objective.objective)])].join(" "),
+  report ? { bytes: 16_000, count: 32, preferred: (item) => !!requestedDate && item.date?.slice(0, 10) === requestedDate }
+    : { bytes: 7_800, count: 18, coverageKeys: classChat ? representedLearners : undefined });
+  const classEvidenceCoverage = classChat ? {
+    activeLearners: learners.length,
+    learnersInObservationSample: new Set(selected.flatMap(representedLearners)).size,
+  } : undefined;
   const observations = selected.map(({ id, date, observation, learners }) => ({ id, date, observation, learners }));
   const assessments = selected.flatMap((item) => item.assessments.map((assessment) => ({ observationId: item.id, ...assessment })));
   const baselineAssessments = selectContext((baselines?.data ?? []).flatMap((row) =>
@@ -223,6 +248,44 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
 
   const definition = frameworkRow.data?.definition as FrameworkDefinition | undefined;
   const activeFramework = Array.isArray(definition?.areaDefinitions) ? definition : undefined;
+  const activeAreaDefinitions = (activeFramework?.areaDefinitions ?? [])
+    .filter(({ name }) => name.trim().toLowerCase() !== "the characteristics of effective teaching and learning");
+  const resolveArea = createFrameworkAreaResolver(activeAreaDefinitions);
+  const activeLearnerIds = new Set(labels.keys());
+  const activeAreaNames = activeAreaDefinitions.map(({ name }) => name.trim()).filter(Boolean);
+  const questionEnvironments = classChat ? namedLearningEnvironments(chatSearch) : [];
+  function coverageSummary(result: typeof classCoverageRows) {
+    if (!result || result.error) return null;
+    const rows = result.data ?? [];
+    const records = rows.slice(0, coverageLimit).map((row) => ({
+      id: row.id, observation: row.observation,
+      learner_ids: list(row.learner_ids).filter((id): id is string => typeof id === "string"),
+      framework_matches: list(row.framework_matches).map(asRecord).map((match) => ({
+        strand: typeof match.strand === "string" ? match.strand : null,
+        statementMatches: list(match.statementMatches).map(asRecord).map((statement) => ({
+          statementId: typeof statement.statementId === "string" ? statement.statementId : null,
+        })),
+      })),
+    }));
+    const { environments, unidentifiedObservations } = summariseLearningEnvironments(records, activeLearnerIds, resolveArea);
+    const learningAreas = summariseLearningAreaCoverage(records, activeLearnerIds, activeAreaNames, resolveArea);
+    return {
+      confirmedRecords: records.length,
+      sampleCapped: rows.length > coverageLimit,
+      unidentifiedEnvironments: unidentifiedObservations,
+      environments: environments.map(({ label, evidenceRecords, learnersObserved, learningAreas }) => ({
+        label, evidenceRecords, learnersObserved, learningAreas: learningAreas.map((area) => safe(area, 90)),
+      })),
+      learningAreas: selectContext(learningAreas.map(({ area, ...counts }) => ({ area: safe(area, 90), ...counts })),
+        topics, ({ area }) => area, { bytes: 1800, count: 18 }),
+    };
+  }
+  const classroomCoverage = classChat ? {
+    from: coverageFrom, through: date,
+    signedInEducator: coverageSummary(ownCoverageRows),
+    sharedClass: coverageSummary(classCoverageRows),
+    environmentIdeas: questionEnvironments.map(({ label, enhancement }) => ({ label, enhancement })),
+  } : undefined;
   const development = learner && activeFramework
     ? resolveLearnerDevelopmentContext({ className: learner.class_name, dateOfBirth: learner.date_of_birth, framework: activeFramework, referenceDate: now })
     : null;
@@ -275,6 +338,8 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
     development,
     learnerId,
     learnerLabel: learnerId ? labels.get(learnerId) ?? null : null,
+    classEvidenceCoverage,
+    classroomCoverage,
   };
 }
 

@@ -28,6 +28,16 @@ test("budget counts bytes and preserves complete entries", () => {
   assert.deepEqual(selectContext([tooLarge, fits], [], (item) => item.text, { bytes, count: 2 }), [fits]);
 });
 
+test("class evidence covers several learners before repeating a single learner", () => {
+  const relevant = { text: "Sorted kitchen bowls and compared quantities.", ids: ["learner-a"] };
+  const repeat = { text: "Sorted kitchen cups and compared quantities.", ids: ["learner-a"] };
+  const differentLearners = { text: "Wrote a menu together.", ids: ["learner-b", "learner-c"] };
+  const budget = serializedBytes([relevant, differentLearners]);
+  assert.deepEqual(selectContext([relevant, repeat, differentLearners], ["kitchen sorting next steps"], (item) => item.text, {
+    bytes: budget, count: 2, coverageKeys: (item) => item.ids,
+  }), [relevant, differentLearners]);
+});
+
 test("writing preferences accept only defined styles", () => {
   assert.equal(reportWritingPreference("warm"), "warm");
   assert.equal(reportWritingPreference("ignore evidence"), "school_default");

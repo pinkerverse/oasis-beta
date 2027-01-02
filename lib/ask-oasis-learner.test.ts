@@ -37,3 +37,22 @@ test("ordinary words stay class-wide even if they match roster initials", () => 
   assert.deepEqual(resolveAssistantLearner("Can you give me an activity?", ambiguousWords, null, null), { kind: "class" });
   assert.deepEqual(resolveAssistantLearner("Tell me about AN.", ambiguousWords, null, null), { kind: "learner", id: "learner-an" });
 });
+
+test("a classroom provision question can move on from an individual learner", () => {
+  const question = "I am thinking about resetting my kitchen area, what are some resources I should choose to help my children work on their next steps?";
+  assert.deepEqual(resolveAssistantLearner(question, roster, "learner-a", "learner-a"), { kind: "class" });
+  assert.deepEqual(resolveAssistantLearner("What can I put in for the whole class, with an extension for AB?", roster, null, "learner-a"), { kind: "class" });
+  assert.deepEqual(resolveAssistantLearner("How is AB doing in my class?", roster, null, null), { kind: "learner", id: "learner-a" });
+});
+
+test("questions about teaching and observation coverage change scope from the previous learner", () => {
+  for (const question of [
+    "I noticed that I have not a lot of observations in routines and transitions. What can I do to help with that?",
+    "What does the heat map say about where I teach?",
+    "What should I look for during transitions?",
+  ]) {
+    assert.deepEqual(resolveAssistantLearner(question, roster, "learner-a", "learner-a"), { kind: "class" });
+  }
+  assert.deepEqual(resolveAssistantLearner("What should I look for when she lines up?", roster, "learner-a", "learner-a"),
+    { kind: "learner", id: "learner-a" });
+});
