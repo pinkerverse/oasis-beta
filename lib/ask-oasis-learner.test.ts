@@ -50,9 +50,15 @@ test("questions about teaching and observation coverage change scope from the pr
     "I noticed that I have not a lot of observations in routines and transitions. What can I do to help with that?",
     "What does the heat map say about where I teach?",
     "What should I look for during transitions?",
+    "I have recorded evidence in all these areas. What am I missing?",
+    "How can I find more evidence in expressive arts and design?",
+    "Which areas have the least evidence?",
+    "How could I collect observations in the outdoor area?",
   ]) {
     assert.deepEqual(resolveAssistantLearner(question, roster, "learner-a", "learner-a"), { kind: "class" });
   }
   assert.deepEqual(resolveAssistantLearner("What should I look for when she lines up?", roster, "learner-a", "learner-a"),
+    { kind: "learner", id: "learner-a" });
+  assert.deepEqual(resolveAssistantLearner("How can I gather more evidence for AB in maths?", roster, "learner-d", "learner-d"),
     { kind: "learner", id: "learner-a" });
 });

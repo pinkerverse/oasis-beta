@@ -268,7 +268,8 @@ async function assembleOasisContext(scope: CurrentWorkspaceContext, request: Con
       })),
     }));
     const { environments, unidentifiedObservations } = summariseLearningEnvironments(records, activeLearnerIds, resolveArea);
-    const learningAreas = summariseLearningAreaCoverage(records, activeLearnerIds, activeAreaNames, resolveArea);
+    const learningAreas = summariseLearningAreaCoverage(records, activeLearnerIds, activeAreaNames, resolveArea)
+      .sort((first, second) => first.learnersObserved - second.learnersObserved || first.evidenceRecords - second.evidenceRecords);
     return {
       confirmedRecords: records.length,
       sampleCapped: rows.length > coverageLimit,
